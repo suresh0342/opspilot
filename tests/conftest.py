@@ -1,10 +1,11 @@
 """Shared pytest setup.
 
-Two safety nets apply to every test automatically:
+Three things apply to every test automatically:
 
 * tests can never open a real network connection, and
 * tests can never read the real ``.env`` file or real credentials from the
-  environment.
+  environment, and
+* the pause before an HTTP retry is skipped, so the suite stays fast.
 
 So a test that forgets to mock something fails loudly instead of calling a real
 service with real secrets.
@@ -15,6 +16,7 @@ import socket
 import pytest
 
 from opspilot import config
+from opspilot.integrations import http
 
 
 @pytest.fixture(autouse=True)
@@ -34,3 +36,14 @@ def no_real_settings(monkeypatch):
     monkeypatch.setattr(config, "load_dotenv", lambda *args, **kwargs: False)
     for key in config.ENV_KEYS:
         monkeypatch.delenv(key, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_retry_pause(request, monkeypatch):
+    """Skip the pause before an HTTP retry (the retry itself still happens).
+
+    The tests of the HTTP helper itself are left alone: they pass their own
+    fake ``sleep`` and check the real length of the pause.
+    """
+    if request.module.__name__ != "tests.test_http":
+        monkeypatch.setattr(http, "RETRY_BACKOFF_SECONDS", 0.0)

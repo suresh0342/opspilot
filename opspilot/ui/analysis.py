@@ -279,7 +279,7 @@ def render_analysis_page() -> None:
             if run.history_note:
                 st.caption(run.history_note)
         return
-    if run.pending_issue_ids and run.preview is not None:  # waiting at the approval gate
+    if run.preview is not None:  # waiting at the approval gate
         with below_slot.container():
             render_approval_panel(run)
             render_result_tabs(run.preview)

@@ -116,6 +116,10 @@ def render_history_page() -> None:
     if page.total == 0:
         st.info("No incidents match yet. Operator runs appear here after they finish.")
         return
+    if page.page > page.pages:
+        # The remembered page no longer exists (fewer incidents match now): show the last one.
+        st.session_state[PAGE_KEY] = page.pages
+        st.rerun()
 
     st.caption(f"{page.total} incident(s), page {page.page} of {page.pages}")
     for incident in page.items:

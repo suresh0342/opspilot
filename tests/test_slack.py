@@ -24,12 +24,6 @@ PAYLOAD = {
 }
 
 
-@pytest.fixture(autouse=True)
-def no_backoff(monkeypatch):
-    """Make the pause before a retry zero seconds long, so the tests do not wait."""
-    monkeypatch.setattr(http, "RETRY_BACKOFF_SECONDS", 0.0)
-
-
 @pytest.fixture
 def webhook(respx_mock):
     """The mocked Slack webhook. It accepts every post unless a test changes its answer."""

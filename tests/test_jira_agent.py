@@ -8,7 +8,6 @@ import pytest
 
 from opspilot.agents.jira_agent import BASE_LABEL, TEST_LABEL, create_jira_tickets
 from opspilot.audit import AuditAction, no_audit
-from opspilot.integrations import http
 from opspilot.models import ApprovalDecision, Issue, Role, Severity
 from tests.factories import FAKE_ENV, make_issue, make_remediation, make_settings
 
@@ -20,12 +19,6 @@ pytestmark = [pytest.mark.respx(assert_all_called=False), pytest.mark.usefixture
 BASE_URL = FAKE_ENV["JIRA_BASE_URL"]
 ISSUE_URL = f"{BASE_URL}/rest/api/3/issue"
 ISSUE_TYPES_URL = f"{BASE_URL}/rest/api/3/issue/createmeta/OPS/issuetypes"
-
-
-@pytest.fixture(autouse=True)
-def no_backoff(monkeypatch):
-    """Make the pause before a retry zero seconds long, so the tests do not wait."""
-    monkeypatch.setattr(http, "RETRY_BACKOFF_SECONDS", 0.0)
 
 
 @pytest.fixture

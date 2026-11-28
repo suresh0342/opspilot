@@ -107,3 +107,11 @@ def test_plain_markdown_output_contains_no_links_images_code_or_blocks(hostile):
 def test_strip_markdown_links_keeps_the_text_readable_for_inline_code():
     assert strip_markdown_links("report [v2](https://attacker.example/x).log") == "report v2.log"
     assert strip_markdown_links("a<b>.log") == "a&lt;b&gt;.log"
+
+
+def test_plain_markdown_keeps_command_line_double_hyphens_as_typed():
+    # Streamlit would otherwise show " -- " as a long dash and change the command.
+    cleaned = plain_markdown("Run kubectl exec checkout-pod -- sh, then tar --force")
+    assert cleaned == "Run kubectl exec checkout-pod \\-- sh, then tar --force"
+    rendered = MarkdownIt("commonmark").render(cleaned)
+    assert "kubectl exec checkout-pod -- sh, then tar --force" in rendered

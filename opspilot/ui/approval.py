@@ -38,6 +38,9 @@ def render_approval_panel(run: CurrentRun) -> None:
     issues = run.preview.issues if run.preview else []
     waiting = [issue for issue in issues if issue.id in run.pending_issue_ids]
     is_operator = auth_session().role is Role.OPERATOR
+    if not waiting:
+        # Nothing to decide (this should not happen): continue instead of leaving the run stuck.
+        _send_decision(run, [])
 
     with st.container(border=True, key="approval_panel"):
         st.html(
@@ -68,7 +71,12 @@ def render_approval_panel(run: CurrentRun) -> None:
             for issue in waiting
             if approved and st.session_state.get(f"approve_{run.run_id}_{issue.id}")
         ]
-        get_runner().decide(run.run_id, ApprovalDecision(approved_issue_ids=chosen))
-        run.pending_issue_ids = []
-        run.preview = None
-        st.rerun()
+        _send_decision(run, chosen)
+
+
+def _send_decision(run: CurrentRun, approved_issue_ids: list[str]) -> None:
+    """Pass the decision to the paused run and draw the page again (the run continues)."""
+    get_runner().decide(run.run_id, ApprovalDecision(approved_issue_ids=approved_issue_ids))
+    run.pending_issue_ids = []
+    run.preview = None
+    st.rerun()

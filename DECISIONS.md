@@ -53,3 +53,15 @@ decided and why, so it can be reviewed and changed later.
 | 24 | `check_setup.py` sends nothing visible by default. The Slack check posts an empty payload, which a live webhook rejects with HTTP 400 without posting. `--live` posts one message and creates one test ticket. | The checker runs often (after every phase and in the handoff), and the build was limited to two real Slack messages and two real tickets in total. |
 | 25 | A retry is done once, and only for timeouts, connection errors, HTTP 429 and 5xx. | These are the cases where a second try can help. A retried POST can in rare cases create a duplicate (if the first request succeeded but its answer was lost); this is listed under known limits in SECURITY.md. |
 | 26 | The UI drives each run as a small state machine and can continue a run that Streamlit interrupted. | Streamlit stops the running script when the visitor clicks something. The next script run continues from the last finished step instead of losing the run. |
+
+## Speed, replay and the real integration check
+
+| # | Decision | Why |
+|---|----------|-----|
+| 27 | LLM calls ask for a low reasoning effort (`reasoning.effort = "low"`). | Both models "think" before answering by default. Measured on the first sample, the classifier call took about 10 s with the default and about 4.5 s with low effort, with equally good issues. A full analysis now takes 15 to 25 s instead of about 40 s. |
+| 28 | The prompts ask for short answers: 2 to 4 fix steps of at most 25 words, at most 5 runbook sections of 5 steps. | Shorter answers are faster and easier to follow during an incident. |
+| 29 | Saved runs are recorded as a guest with neutral settings (project `OPS`, channel `#ops-alerts`, no URLs). | The recordings are committed to a public repository, so they must not contain a real site address, channel name or ticket key. |
+| 30 | A replay shows the recorded approval decision instead of asking again. | A replay is a recording. It must never call the LLM, Slack, JIRA or the database, and it must work when everything else is down. |
+| 31 | The real integration check used exactly the allowed budget: 2 Slack messages and 2 JIRA tickets (`OPS-4` from `check_setup.py --live`, `OPS-5` from one operator run through the UI), both labelled `opspilot-test`. | Proves the real path end to end (issue type lookup, priority, description format, links, Slack post, audit log, history) while keeping test data small and easy to delete. |
+| 32 | The history was filled with one operator run per bundled sample. Two of them were made with Slack and JIRA switched off (dry run). | Judges who open "Past incidents" see real stored runs, and the budget for real posts was not exceeded. |
+| 33 | No global rate limit across sessions was added. | The brief asks for a per-session guest limit. A visitor can get a new quota by opening a new session; each run is capped at a few thousand tokens. Setting a spending limit on the OpenRouter key is the recommended safety net (see HANDOFF.md and SECURITY.md). |

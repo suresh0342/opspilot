@@ -62,12 +62,6 @@ ADF_NODE_TYPES = {
 }
 
 
-@pytest.fixture(autouse=True)
-def no_backoff(monkeypatch):
-    """Make the pause before a retry zero seconds long, so the tests do not wait."""
-    monkeypatch.setattr(http, "RETRY_BACKOFF_SECONDS", 0.0)
-
-
 @pytest.fixture
 def create_route(respx_mock):
     """JIRA's "create issue" endpoint. It creates OPS-12 unless a test changes its answer."""

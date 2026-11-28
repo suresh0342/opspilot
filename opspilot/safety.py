@@ -36,6 +36,9 @@ _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # code, emphasis, link and image brackets, strikethrough and formulas. With a
 # backslash in front, markdown shows each of them as an ordinary character.
 _MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]~$]")
+# Streamlit shows a double hyphen between two spaces as a long dash, which would
+# change commands such as "kubectl exec pod -- sh". A backslash keeps it as typed.
+_SPACED_DOUBLE_HYPHEN = re.compile(r"(?<=\s)--(?=\s)")
 
 
 def wrap_untrusted(payload: object) -> str:
@@ -79,6 +82,7 @@ def plain_markdown(text: str) -> str:
     """
     # \g<0> stands for the character that was found: it gets a backslash in front.
     escaped = _MARKDOWN_SPECIAL.sub(r"\\\g<0>", strip_markdown_links(text))
+    escaped = _SPACED_DOUBLE_HYPHEN.sub(r"\\--", escaped)
     return " ".join(escaped.split())
 
 

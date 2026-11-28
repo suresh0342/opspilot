@@ -10,7 +10,7 @@ SQLAlchemy (Postgres).
 
 ## Live app
 
-Live URL: `<add the Streamlit Community Cloud URL here after deploying>`
+Live URL: <https://opspilot-mddmwhdgk4msyvsecfapplz.streamlit.app>
 
 To try it, click **Continue as guest** and then **Run the first sample now**.
 **Replay a saved run (instant)** shows a recorded run without any LLM call.

@@ -1,0 +1,29 @@
+# Ruff is the linter and formatter for this project.
+#   ruff check .     -> find problems
+#   ruff format .    -> format the code
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv"]
+
+[lint]
+select = [
+    "E", "W",  # pycodestyle: basic style errors and warnings
+    "F",       # pyflakes: unused imports, undefined names
+    "I",       # import sorting
+    "B",       # bugbear: likely bugs
+    "UP",      # modern Python syntax
+    "S",       # bandit: security checks
+    "C4",      # simpler comprehensions
+    "SIM",     # simpler code
+    "N",       # naming conventions
+    "D",       # docstrings
+    "ANN",     # type hints
+    "RUF",     # ruff's own checks
+]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+# Tests use plain asserts, fake credentials and do not need full docstrings or annotations.
+"tests/**" = ["S101", "S105", "S106", "D", "ANN"]

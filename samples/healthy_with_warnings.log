@@ -1,0 +1,250 @@
+2026-11-24T08:00:00.036Z DEBUG [cache] hit ratio 0.92 keys=213752
+2026-11-24T08:00:12.148Z INFO [auth-service] token issued client=web-portal ttl_s=3600
+2026-11-24T08:00:24.099Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:00:24.731Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled
+2026-11-24T08:00:35.533Z INFO [inventory-service] stock level updated sku=SKU-46952 warehouse_id=13 quantity=753
+2026-11-24T08:00:46.876Z INFO [inventory-service] stock level updated sku=SKU-16489 warehouse_id=3 quantity=423
+2026-11-24T08:00:59.163Z INFO [auth-service] token issued client=web-portal ttl_s=3600
+2026-11-24T08:01:10.574Z DEBUG [cache] hit ratio 0.98 keys=216872
+2026-11-24T08:01:22.893Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:01:33.607Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=28 request_id=023fabd2
+2026-11-24T08:01:46.024Z DEBUG [cache] hit ratio 0.98 keys=184496
+2026-11-24T08:01:57.331Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:02:08.713Z INFO [inventory-service] stock level updated sku=SKU-30877 warehouse_id=1 quantity=745
+2026-11-24T08:02:21.116Z DEBUG [postgres-proxy] pool stats active=5 idle=10 waiting=0
+2026-11-24T08:02:32.834Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=84 request_id=45c98a3f
+2026-11-24T08:02:44.449Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=80 request_id=9e28777a
+2026-11-24T08:02:55.502Z INFO [api-gateway] POST /api/v2/stock status=200 duration_ms=154 request_id=a613515f
+2026-11-24T08:03:07.333Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=125 request_id=a655a544
+2026-11-24T08:03:18.965Z INFO [inventory-service] stock level updated sku=SKU-13860 warehouse_id=4 quantity=152
+2026-11-24T08:03:31.117Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:03:42.785Z DEBUG [cache] hit ratio 0.98 keys=198909
+2026-11-24T08:03:54.114Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=46 request_id=36221508
+2026-11-24T08:04:06.253Z DEBUG [cache] hit ratio 0.94 keys=214113
+2026-11-24T08:04:17.683Z DEBUG [postgres-proxy] pool stats active=2 idle=11 waiting=0
+2026-11-24T08:04:18.563Z WARN [inventory-service] slow query took 1240 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17
+2026-11-24T08:04:24.074Z WARN [api-gateway] upstream inventory-service responded in 2130 ms; retry 1 of 3 succeeded
+2026-11-24T08:04:29.557Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=55 request_id=66bde56c
+2026-11-24T08:04:40.847Z INFO [inventory-service] stock level updated sku=SKU-35484 warehouse_id=3 quantity=317
+2026-11-24T08:04:53.008Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=156 request_id=b384cbde
+2026-11-24T08:05:04.241Z INFO [inventory-service] stock level updated sku=SKU-82086 warehouse_id=9 quantity=612
+2026-11-24T08:05:16.555Z DEBUG [postgres-proxy] pool stats active=5 idle=10 waiting=0
+2026-11-24T08:05:28.588Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=78 request_id=977cd9c5
+2026-11-24T08:05:40.288Z INFO [inventory-service] stock level updated sku=SKU-53613 warehouse_id=20 quantity=365
+2026-11-24T08:05:51.990Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=107 request_id=7c980e99
+2026-11-24T08:06:03.288Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=179 request_id=cb96c13e
+2026-11-24T08:06:14.437Z DEBUG [cache] hit ratio 0.93 keys=200867
+2026-11-24T08:06:26.421Z INFO [inventory-service] stock level updated sku=SKU-15662 warehouse_id=24 quantity=750
+2026-11-24T08:06:37.889Z INFO [inventory-service] reservation 777891 confirmed for order 5175447
+2026-11-24T08:06:42.907Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)
+2026-11-24T08:06:49.878Z INFO [inventory-service] stock level updated sku=SKU-32860 warehouse_id=5 quantity=726
+2026-11-24T08:07:01.362Z DEBUG [cache] hit ratio 0.99 keys=190842
+2026-11-24T08:07:13.741Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=55 request_id=f205b0ac
+2026-11-24T08:07:24.880Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:07:36.668Z INFO [inventory-service] stock level updated sku=SKU-22943 warehouse_id=1 quantity=115
+2026-11-24T08:07:48.160Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:08:00.253Z INFO [inventory-service] stock level updated sku=SKU-95137 warehouse_id=16 quantity=801
+2026-11-24T08:08:11.655Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=70 request_id=64be72a0
+2026-11-24T08:08:23.159Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:08:35.653Z INFO [inventory-service] stock level updated sku=SKU-75100 warehouse_id=9 quantity=168
+2026-11-24T08:08:46.971Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:08:58.356Z INFO [scheduler] job expire-reservations finished in 642 ms
+2026-11-24T08:09:06.577Z WARN [cache] eviction rate 14.2/s above target 10.0/s (memory 91% of 2048 MB)
+2026-11-24T08:09:10.709Z INFO [api-gateway] POST /api/v2/warehouses status=200 duration_ms=106 request_id=3edfc47e
+2026-11-24T08:09:22.091Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=77 request_id=b2527cc9
+2026-11-24T08:09:34.245Z INFO [inventory-service] stock level updated sku=SKU-29906 warehouse_id=5 quantity=664
+2026-11-24T08:09:45.080Z DEBUG [postgres-proxy] pool stats active=9 idle=6 waiting=0
+2026-11-24T08:09:56.954Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=146 request_id=a20e7069
+2026-11-24T08:10:09.340Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:10:20.391Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=137 request_id=cf907046
+2026-11-24T08:10:32.720Z INFO [inventory-service] stock level updated sku=SKU-62112 warehouse_id=16 quantity=862
+2026-11-24T08:10:43.908Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:10:55.722Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:11:00.701Z WARN [inventory-service] disk usage on /var/lib/data at 71% (warning threshold 70%)
+2026-11-24T08:11:07.873Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=139 request_id=de8150c5
+2026-11-24T08:11:19.034Z INFO [inventory-service] stock level updated sku=SKU-82383 warehouse_id=4 quantity=543
+2026-11-24T08:11:30.670Z INFO [api-gateway] POST /api/v2/warehouses status=200 duration_ms=176 request_id=67c5094b
+2026-11-24T08:11:42.445Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=69 request_id=d91305f9
+2026-11-24T08:11:53.999Z DEBUG [cache] hit ratio 0.95 keys=189269
+2026-11-24T08:12:06.284Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=41 request_id=16de6bc4
+2026-11-24T08:12:17.694Z INFO [inventory-service] stock level updated sku=SKU-95724 warehouse_id=2 quantity=40
+2026-11-24T08:12:29.155Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=77 request_id=6004a2e1
+2026-11-24T08:12:41.322Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=115 request_id=291fecc7
+2026-11-24T08:12:53.151Z INFO [inventory-service] stock level updated sku=SKU-36309 warehouse_id=12 quantity=466
+2026-11-24T08:13:04.842Z INFO [inventory-service] stock level updated sku=SKU-79080 warehouse_id=21 quantity=878
+2026-11-24T08:13:16.517Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=119 request_id=f3866d39
+2026-11-24T08:13:27.966Z INFO [scheduler] job sync-warehouses finished in 648 ms
+2026-11-24T08:13:39.542Z DEBUG [postgres-proxy] pool stats active=8 idle=14 waiting=0
+2026-11-24T08:13:51.242Z INFO [inventory-service] reservation 763608 confirmed for order 5194084
+2026-11-24T08:13:54.745Z WARN [inventory-service] slow query took 1105 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17
+2026-11-24T08:14:02.577Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=141 request_id=b99b180b
+2026-11-24T08:14:14.309Z INFO [scheduler] job reindex-stock finished in 2021 ms
+2026-11-24T08:14:26.799Z INFO [inventory-service] stock level updated sku=SKU-19968 warehouse_id=10 quantity=157
+2026-11-24T08:14:37.672Z INFO [inventory-service] stock level updated sku=SKU-32731 warehouse_id=1 quantity=656
+2026-11-24T08:14:49.508Z INFO [inventory-service] stock level updated sku=SKU-77858 warehouse_id=11 quantity=460
+2026-11-24T08:15:01.408Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=154 request_id=633e6b1e
+2026-11-24T08:15:12.986Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:15:25.290Z INFO [inventory-service] stock level updated sku=SKU-24866 warehouse_id=8 quantity=245
+2026-11-24T08:15:36.583Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=97 request_id=c56dd21e
+2026-11-24T08:15:48.024Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=85 request_id=383d9abd
+2026-11-24T08:15:59.929Z INFO [inventory-service] stock level updated sku=SKU-74664 warehouse_id=11 quantity=160
+2026-11-24T08:16:11.579Z INFO [inventory-service] reservation 775296 confirmed for order 5121862
+2026-11-24T08:16:12.903Z WARN [scheduler] GC pause 480 ms exceeded target 200 ms
+2026-11-24T08:16:23.663Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=31 request_id=6dbc0c42
+2026-11-24T08:16:35.081Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=85 request_id=9103ebb2
+2026-11-24T08:16:46.963Z DEBUG [cache] hit ratio 0.93 keys=214576
+2026-11-24T08:16:58.893Z INFO [inventory-service] stock level updated sku=SKU-55884 warehouse_id=24 quantity=761
+2026-11-24T08:17:10.597Z INFO [inventory-service] stock level updated sku=SKU-43842 warehouse_id=9 quantity=428
+2026-11-24T08:17:21.763Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=131 request_id=e0cbd19a
+2026-11-24T08:17:33.123Z INFO [inventory-service] stock level updated sku=SKU-48681 warehouse_id=6 quantity=486
+2026-11-24T08:17:45.027Z INFO [scheduler] job sync-warehouses finished in 312 ms
+2026-11-24T08:17:56.843Z INFO [inventory-service] stock level updated sku=SKU-60243 warehouse_id=24 quantity=381
+2026-11-24T08:18:08.955Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:18:19.861Z INFO [auth-service] token issued client=web-portal ttl_s=3600
+2026-11-24T08:18:31.729Z INFO [inventory-service] stock level updated sku=SKU-93020 warehouse_id=20 quantity=426
+2026-11-24T08:18:43.567Z DEBUG [cache] hit ratio 0.95 keys=205208
+2026-11-24T08:18:55.329Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=49 request_id=f75c1f07
+2026-11-24T08:19:06.901Z INFO [scheduler] job expire-reservations finished in 2453 ms
+2026-11-24T08:19:19.113Z INFO [scheduler] job sync-warehouses finished in 3519 ms
+2026-11-24T08:19:30.984Z INFO [scheduler] job compact-events finished in 473 ms
+2026-11-24T08:19:36.434Z WARN [cache] eviction rate 12.8/s above target 10.0/s (memory 92% of 2048 MB)
+2026-11-24T08:19:41.946Z INFO [scheduler] job reindex-stock finished in 3903 ms
+2026-11-24T08:19:54.044Z INFO [inventory-service] stock level updated sku=SKU-85324 warehouse_id=7 quantity=170
+2026-11-24T08:20:05.495Z INFO [scheduler] job expire-reservations finished in 2148 ms
+2026-11-24T08:20:17.475Z INFO [inventory-service] stock level updated sku=SKU-81786 warehouse_id=21 quantity=792
+2026-11-24T08:20:28.661Z INFO [inventory-service] stock level updated sku=SKU-65390 warehouse_id=19 quantity=341
+2026-11-24T08:20:40.774Z INFO [inventory-service] stock level updated sku=SKU-51971 warehouse_id=8 quantity=172
+2026-11-24T08:20:52.875Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:21:04.575Z INFO [scheduler] job sync-warehouses finished in 1800 ms
+2026-11-24T08:21:15.674Z INFO [inventory-service] stock level updated sku=SKU-44421 warehouse_id=23 quantity=216
+2026-11-24T08:21:27.336Z INFO [auth-service] token issued client=web-portal ttl_s=3600
+2026-11-24T08:21:30.855Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)
+2026-11-24T08:21:38.904Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=121 request_id=a19595e2
+2026-11-24T08:21:50.723Z INFO [inventory-service] stock level updated sku=SKU-91180 warehouse_id=2 quantity=892
+2026-11-24T08:22:02.973Z INFO [inventory-service] reservation 728667 confirmed for order 5138257
+2026-11-24T08:22:13.949Z DEBUG [cache] hit ratio 0.92 keys=198504
+2026-11-24T08:22:25.598Z DEBUG [cache] hit ratio 0.97 keys=183290
+2026-11-24T08:22:37.943Z INFO [inventory-service] stock level updated sku=SKU-35651 warehouse_id=11 quantity=183
+2026-11-24T08:22:49.012Z INFO [inventory-service] stock level updated sku=SKU-36285 warehouse_id=3 quantity=892
+2026-11-24T08:23:01.122Z INFO [scheduler] job sync-warehouses finished in 2213 ms
+2026-11-24T08:23:12.925Z INFO [scheduler] job expire-reservations finished in 157 ms
+2026-11-24T08:23:24.502Z INFO [scheduler] job reindex-stock finished in 2868 ms
+2026-11-24T08:23:36.699Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=79 request_id=4b9aba50
+2026-11-24T08:23:48.257Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:23:59.859Z INFO [inventory-service] stock level updated sku=SKU-15273 warehouse_id=18 quantity=514
+2026-11-24T08:24:11.768Z INFO [inventory-service] stock level updated sku=SKU-15159 warehouse_id=19 quantity=551
+2026-11-24T08:24:23.190Z INFO [inventory-service] reservation 749415 confirmed for order 5141803
+2026-11-24T08:24:34.585Z DEBUG [cache] hit ratio 0.95 keys=211194
+2026-11-24T08:24:46.326Z INFO [inventory-service] stock level updated sku=SKU-78663 warehouse_id=20 quantity=706
+2026-11-24T08:24:58.507Z INFO [inventory-service] stock level updated sku=SKU-54383 warehouse_id=13 quantity=807
+2026-11-24T08:25:09.409Z INFO [inventory-service] stock level updated sku=SKU-91876 warehouse_id=12 quantity=796
+2026-11-24T08:25:21.746Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=172 request_id=f3354798
+2026-11-24T08:25:32.927Z INFO [inventory-service] reservation 704465 confirmed for order 5113937
+2026-11-24T08:25:45.289Z INFO [scheduler] job sync-warehouses finished in 2662 ms
+2026-11-24T08:25:56.167Z INFO [inventory-service] stock level updated sku=SKU-86231 warehouse_id=3 quantity=250
+2026-11-24T08:26:08.220Z INFO [inventory-service] reservation 716343 confirmed for order 5146418
+2026-11-24T08:26:19.982Z INFO [inventory-service] stock level updated sku=SKU-32167 warehouse_id=14 quantity=439
+2026-11-24T08:26:31.720Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=119 request_id=f934ff58
+2026-11-24T08:26:43.124Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=42 request_id=4cca0515
+2026-11-24T08:26:54.848Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:27:06.933Z INFO [scheduler] job reindex-stock finished in 4380 ms
+2026-11-24T08:27:12.266Z WARN [inventory-service] slow query took 1388 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 4
+2026-11-24T08:27:18.190Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=34 request_id=a03df8a2
+2026-11-24T08:27:18.442Z WARN [api-gateway] upstream inventory-service responded in 2410 ms; retry 1 of 3 succeeded
+2026-11-24T08:27:30.397Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=175 request_id=966d5169
+2026-11-24T08:27:42.157Z INFO [inventory-service] stock level updated sku=SKU-74127 warehouse_id=3 quantity=208
+2026-11-24T08:27:53.813Z INFO [inventory-service] stock level updated sku=SKU-37626 warehouse_id=17 quantity=31
+2026-11-24T08:28:05.225Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=121 request_id=7a5a4067
+2026-11-24T08:28:16.983Z DEBUG [cache] hit ratio 0.95 keys=196429
+2026-11-24T08:28:28.770Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=61 request_id=b579ce51
+2026-11-24T08:28:40.409Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=37 request_id=7dcdcab2
+2026-11-24T08:28:52.320Z INFO [inventory-service] stock level updated sku=SKU-49350 warehouse_id=19 quantity=666
+2026-11-24T08:29:04.288Z INFO [api-gateway] POST /api/v2/stock status=200 duration_ms=39 request_id=89a848f8
+2026-11-24T08:29:15.960Z INFO [inventory-service] stock level updated sku=SKU-78337 warehouse_id=14 quantity=43
+2026-11-24T08:29:26.843Z INFO [inventory-service] reservation 732078 confirmed for order 5124630
+2026-11-24T08:29:38.967Z DEBUG [postgres-proxy] pool stats active=3 idle=10 waiting=0
+2026-11-24T08:29:50.814Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=171 request_id=dbfff759
+2026-11-24T08:29:54.786Z WARN [cache] eviction rate 15.1/s above target 10.0/s (memory 93% of 2048 MB)
+2026-11-24T08:30:02.775Z INFO [scheduler] job reindex-stock finished in 3167 ms
+2026-11-24T08:30:13.750Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:30:24.717Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled
+2026-11-24T08:30:25.667Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=29 request_id=1cd2b5ca
+2026-11-24T08:30:37.462Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=138 request_id=4232fabb
+2026-11-24T08:30:48.946Z INFO [inventory-service] reservation 705139 confirmed for order 5145055
+2026-11-24T08:31:01.232Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:31:12.685Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=119 request_id=6809429c
+2026-11-24T08:31:24.644Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=85 request_id=ca4eeef6
+2026-11-24T08:31:35.579Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=95 request_id=7888fa88
+2026-11-24T08:31:47.353Z INFO [scheduler] job reindex-stock finished in 2827 ms
+2026-11-24T08:31:58.810Z INFO [scheduler] job reindex-stock finished in 4076 ms
+2026-11-24T08:32:10.925Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=78 request_id=ce048cfe
+2026-11-24T08:32:22.737Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=15 request_id=a969d7f5
+2026-11-24T08:32:34.207Z INFO [api-gateway] POST /api/v2/stock status=200 duration_ms=53 request_id=e1b86b8c
+2026-11-24T08:32:46.089Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=138 request_id=50a29b4a
+2026-11-24T08:32:57.653Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=28 request_id=4f77b9c7
+2026-11-24T08:33:09.201Z DEBUG [cache] hit ratio 0.93 keys=182564
+2026-11-24T08:33:18.835Z WARN [scheduler] GC pause 512 ms exceeded target 200 ms
+2026-11-24T08:33:21.222Z INFO [inventory-service] reservation 756465 confirmed for order 5163936
+2026-11-24T08:33:32.572Z INFO [inventory-service] reservation 767830 confirmed for order 5160414
+2026-11-24T08:33:44.861Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:33:56.054Z INFO [auth-service] token issued client=web-portal ttl_s=3600
+2026-11-24T08:34:07.815Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:34:19.892Z INFO [inventory-service] stock level updated sku=SKU-78288 warehouse_id=21 quantity=332
+2026-11-24T08:34:31.351Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=142 request_id=7042be8c
+2026-11-24T08:34:43.343Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=40 request_id=24ec5df6
+2026-11-24T08:34:54.377Z INFO [inventory-service] stock level updated sku=SKU-45151 warehouse_id=19 quantity=851
+2026-11-24T08:35:06.306Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:35:17.958Z DEBUG [postgres-proxy] pool stats active=7 idle=10 waiting=0
+2026-11-24T08:35:29.841Z DEBUG [cache] hit ratio 0.95 keys=209998
+2026-11-24T08:35:41.360Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=85 request_id=dbc27d7f
+2026-11-24T08:35:48.893Z WARN [api-gateway] client mobile-app/3.1.9 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)
+2026-11-24T08:35:52.895Z INFO [inventory-service] stock level updated sku=SKU-37223 warehouse_id=10 quantity=797
+2026-11-24T08:36:04.556Z INFO [inventory-service] reservation 791603 confirmed for order 5127364
+2026-11-24T08:36:16.484Z INFO [inventory-service] stock level updated sku=SKU-72846 warehouse_id=13 quantity=860
+2026-11-24T08:36:27.917Z DEBUG [postgres-proxy] pool stats active=6 idle=11 waiting=0
+2026-11-24T08:36:40.472Z INFO [inventory-service] stock level updated sku=SKU-32170 warehouse_id=10 quantity=166
+2026-11-24T08:36:51.613Z INFO [inventory-service] stock level updated sku=SKU-52989 warehouse_id=7 quantity=105
+2026-11-24T08:37:03.173Z INFO [inventory-service] stock level updated sku=SKU-87527 warehouse_id=22 quantity=234
+2026-11-24T08:37:15.172Z DEBUG [postgres-proxy] pool stats active=4 idle=11 waiting=0
+2026-11-24T08:37:26.754Z INFO [api-gateway] POST /api/v2/orders status=200 duration_ms=62 request_id=64d37b93
+2026-11-24T08:37:38.794Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=61 request_id=c28038b8
+2026-11-24T08:37:50.419Z INFO [inventory-service] reservation 704322 confirmed for order 5128445
+2026-11-24T08:38:02.351Z INFO [inventory-service] stock level updated sku=SKU-11442 warehouse_id=7 quantity=705
+2026-11-24T08:38:13.827Z INFO [auth-service] token issued client=mobile-app ttl_s=3600
+2026-11-24T08:38:25.357Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=13 request_id=62a57200
+2026-11-24T08:38:36.311Z WARN [inventory-service] slow query took 1172 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17
+2026-11-24T08:38:36.758Z INFO [scheduler] job reindex-stock finished in 472 ms
+2026-11-24T08:38:42.132Z WARN [api-gateway] upstream inventory-service responded in 2055 ms; retry 1 of 3 succeeded
+2026-11-24T08:38:49.124Z DEBUG [cache] hit ratio 0.98 keys=180273
+2026-11-24T08:39:00.355Z INFO [inventory-service] reservation 721104 confirmed for order 5177317
+2026-11-24T08:39:12.299Z INFO [scheduler] job expire-reservations finished in 2328 ms
+2026-11-24T08:39:23.481Z INFO [scheduler] job sync-warehouses finished in 1017 ms
+2026-11-24T08:39:35.693Z INFO [api-gateway] GET /api/v2/stock status=200 duration_ms=115 request_id=f5e4313f
+2026-11-24T08:39:47.467Z DEBUG [postgres-proxy] pool stats active=8 idle=8 waiting=0
+2026-11-24T08:39:58.873Z INFO [auth-service] token issued client=partner-api ttl_s=3600
+2026-11-24T08:40:10.310Z INFO [inventory-service] stock level updated sku=SKU-62760 warehouse_id=16 quantity=331
+2026-11-24T08:40:12.833Z WARN [cache] eviction rate 13.4/s above target 10.0/s (memory 93% of 2048 MB)
+2026-11-24T08:40:22.632Z INFO [scheduler] job reindex-stock finished in 1841 ms
+2026-11-24T08:40:34.575Z INFO [inventory-service] stock level updated sku=SKU-45499 warehouse_id=24 quantity=830
+2026-11-24T08:40:45.519Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=62 request_id=b693c0ab
+2026-11-24T08:40:57.075Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=162 request_id=bebdc694
+2026-11-24T08:41:00.384Z WARN [inventory-service] disk usage on /var/lib/data at 72% (warning threshold 70%)
+2026-11-24T08:41:09.668Z DEBUG [cache] hit ratio 0.94 keys=214387
+2026-11-24T08:41:20.618Z INFO [inventory-service] stock level updated sku=SKU-30804 warehouse_id=19 quantity=382
+2026-11-24T08:41:32.229Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=78 request_id=29f73962
+2026-11-24T08:41:43.966Z INFO [api-gateway] GET /api/v2/items status=200 duration_ms=88 request_id=7b192f96
+2026-11-24T08:41:55.605Z INFO [api-gateway] POST /api/v2/items status=200 duration_ms=94 request_id=07a47821
+2026-11-24T08:42:07.270Z INFO [inventory-service] reservation 742165 confirmed for order 5157549
+2026-11-24T08:42:19.500Z INFO [scheduler] job compact-events finished in 4722 ms
+2026-11-24T08:42:30.838Z INFO [scheduler] job expire-reservations finished in 2118 ms
+2026-11-24T08:42:43.062Z INFO [inventory-service] stock level updated sku=SKU-79500 warehouse_id=15 quantity=29
+2026-11-24T08:42:54.864Z DEBUG [postgres-proxy] pool stats active=7 idle=9 waiting=0
+2026-11-24T08:43:06.567Z INFO [inventory-service] reservation 724451 confirmed for order 5169502
+2026-11-24T08:43:17.872Z DEBUG [postgres-proxy] pool stats active=2 idle=8 waiting=0
+2026-11-24T08:43:29.497Z INFO [scheduler] job compact-events finished in 3193 ms
+2026-11-24T08:43:40.899Z INFO [api-gateway] GET /api/v2/orders status=200 duration_ms=85 request_id=8bb99f70
+2026-11-24T08:43:52.732Z INFO [inventory-service] stock level updated sku=SKU-27265 warehouse_id=20 quantity=516
+2026-11-24T08:44:04.315Z DEBUG [cache] hit ratio 0.93 keys=190777
+2026-11-24T08:44:16.176Z INFO [scheduler] job reindex-stock finished in 172 ms
+2026-11-24T08:44:28.494Z INFO [inventory-service] reservation 731543 confirmed for order 5150750
+2026-11-24T08:44:39.663Z INFO [api-gateway] GET /api/v2/warehouses status=200 duration_ms=146 request_id=ab306576

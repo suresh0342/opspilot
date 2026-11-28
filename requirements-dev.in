@@ -1,0 +1,9 @@
+# Tools for development and CI (not needed to run the app).
+#
+#   uv pip compile requirements-dev.in -o requirements-dev.txt --universal --python-version 3.12
+#
+-r requirements.txt
+pytest==9.2.0       # test runner
+respx==0.23.1       # mocks HTTP calls in tests
+ruff==0.17.6        # linter and formatter
+pip-audit==2.10.1   # dependency vulnerability scan

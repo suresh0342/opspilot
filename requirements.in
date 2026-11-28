@@ -1,0 +1,16 @@
+# Direct runtime dependencies of OpsPilot, pinned to exact versions.
+#
+# requirements.txt is generated from this file and also pins every indirect
+# dependency. After changing a version here, regenerate it with:
+#
+#   uv pip compile requirements.in -o requirements.txt --universal --python-version 3.12
+#
+langgraph==1.2.24          # the agent pipeline (state machine, human-in-the-loop)
+langchain-openai==1.8.5    # ChatOpenAI client, used with OpenRouter's OpenAI-compatible API
+pydantic==2.14.4           # validation of settings and of every agent output
+streamlit==1.67.0          # the web UI
+sqlalchemy==2.1.9          # database access (parameterised queries)
+psycopg[binary]==3.3.9     # current PostgreSQL driver (psycopg 3)
+argon2-cffi==25.1.0        # operator password hashing (argon2id)
+python-dotenv==1.2.4       # loads the local .env file
+httpx==0.29.0              # HTTP calls to Slack and JIRA

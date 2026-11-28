@@ -8,6 +8,7 @@ from opspilot.models import (
     ClassifierOutput,
     Issue,
     Remediation,
+    RemediationOutput,
     RunbookOutput,
     RunResult,
     Severity,
@@ -120,7 +121,7 @@ def test_run_result_survives_a_json_round_trip():
 def test_llm_schemas_use_only_simple_json_schema_features():
     # Strict structured output supports a limited JSON-schema subset. Length and
     # range rules are enforced by validators instead, so they must not appear here.
-    for model in (ClassifierOutput, RunbookOutput):
+    for model in (ClassifierOutput, RemediationOutput, RunbookOutput):
         schema_text = str(model.model_json_schema())
         for unsupported in ("minLength", "maxLength", "minimum", "maximum", "pattern"):
             assert unsupported not in schema_text, (model.__name__, unsupported)

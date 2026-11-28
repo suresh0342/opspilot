@@ -1,5 +1,7 @@
 """The landing screen: continue as guest, or sign in as operator."""
 
+import math
+
 import streamlit as st
 
 from opspilot import auth
@@ -58,7 +60,7 @@ def _render_operator_card() -> None:
         st.caption("Operators post to Slack, create JIRA tickets and approve them.")
         wait = auth.seconds_until_unlock(session)
         if wait > 0:
-            minutes = max(1, round(wait / 60))
+            minutes = math.ceil(wait / 60)
             st.warning(f"Too many failed attempts. Try again in about {minutes} minute(s).")
         with st.form("operator_sign_in", border=False):
             username = st.text_input(

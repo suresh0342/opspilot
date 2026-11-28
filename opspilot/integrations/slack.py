@@ -30,11 +30,11 @@ logger = get_logger(__name__)
 _EMPTY_MESSAGE_ANSWERS = frozenset({"invalid_payload", "no_text"})
 
 
-def _dry_run(payload: dict[str, Any], settings: Settings, reason: str) -> SlackResult:
+def _dry_run(payload: dict[str, Any], channel: str | None, reason: str) -> SlackResult:
     """Build the result for "nothing was posted". The note starts with the reason."""
     return SlackResult(
         dry_run=True,
-        channel=settings.slack_channel_name,
+        channel=channel,
         payload=payload,
         note=f"{reason} This is the message that would have been posted.",
     )
@@ -58,9 +58,11 @@ def post_to_slack(
     """
     # The role is checked first: a guest must never cause a real post, whatever else is true.
     if role != Role.OPERATOR:
-        return _dry_run(payload, settings, "Guest session: guests never post to Slack.")
+        # A guest is not told which channel the operator has configured.
+        return _dry_run(payload, None, "Guest session: guests never post to Slack.")
+    channel = settings.slack_channel_name
     if settings.slack_webhook_url is None:
-        return _dry_run(payload, settings, "Slack is not configured, so nothing was sent.")
+        return _dry_run(payload, channel, "Slack is not configured, so nothing was sent.")
 
     try:
         response = request_with_retry(
@@ -68,16 +70,15 @@ def post_to_slack(
         )
     except ExternalCallError:
         log_event(logger, "slack_post_failed", level=logging.WARNING)
-        return _dry_run(payload, settings, "Slack could not be reached, so nothing was sent.")
+        return _dry_run(payload, channel, "Slack could not be reached, so nothing was sent.")
     # Slack confirms a post with status 200 and the plain text "ok".
     if response.status_code != 200 or response.text.strip() != "ok":
         log_event(
             logger, "slack_post_rejected", level=logging.WARNING, status_code=response.status_code
         )
         reason = f"Slack did not accept the message (HTTP {response.status_code})."
-        return _dry_run(payload, settings, reason)
+        return _dry_run(payload, channel, reason)
 
-    channel = settings.slack_channel_name
     audit(Role.OPERATOR.value, AuditAction.SLACK_POST, channel or "slack")
     log_event(logger, "slack_post_ok")
     return SlackResult(

@@ -148,7 +148,7 @@ def test_real_client_is_built_for_openrouter_with_timeout_and_retry():
     assert client.request_timeout == llm_module.REQUEST_TIMEOUT_SECONDS
     assert client.max_retries == llm_module.MAX_RETRIES == 1
     assert client.extra_body == {
-        "provider": {"require_parameters": True},
+        "provider": {"require_parameters": True, "data_collection": "deny"},
         "reasoning": {"effort": "low"},
     }
     assert "test-openrouter-key" not in repr(client)  # the key is not shown when printed

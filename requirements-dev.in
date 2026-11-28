@@ -8,3 +8,4 @@ respx==0.23.1       # mocks HTTP calls in tests
 ruff==0.17.6        # linter and formatter
 pip-audit==2.10.1   # dependency vulnerability scan
 markdown-it-py==4.3.0   # checks in tests that rendered runbook text is harmless
+linkify-it-py==2.2.0    # lets the test parser auto-link addresses, like real viewers do

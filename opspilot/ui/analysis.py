@@ -236,6 +236,12 @@ def _render_welcome(intro_slot: DeltaGenerator) -> None:
             st.caption(reason)
 
 
+def _render_input_notes(result: RunResult) -> None:
+    """Tell the user when a large file was only partly analysed."""
+    if result.preprocess is not None and result.preprocess.notes:
+        st.warning(" ".join(result.preprocess.notes))
+
+
 def _header_html(run: CurrentRun | None) -> str:
     subtitle = "Pick a sample or upload a log in the side panel, then press Run."
     if run is not None:
@@ -273,6 +279,7 @@ def render_analysis_page() -> None:
         return
     if run.result is not None:  # finished
         with below_slot.container():
+            _render_input_notes(run.result)
             if run.result.error:
                 st.error(run.result.error)
             render_result_tabs(run.result)
@@ -281,6 +288,7 @@ def render_analysis_page() -> None:
         return
     if run.preview is not None:  # waiting at the approval gate
         with below_slot.container():
+            _render_input_notes(run.preview)
             render_approval_panel(run)
             render_result_tabs(run.preview)
         return

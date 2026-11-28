@@ -32,9 +32,14 @@ MAX_RETRIES = 1
 MAX_OUTPUT_TOKENS = 4096
 # Extra request fields understood by OpenRouter.
 OPENROUTER_OPTIONS = {
-    # Route only to providers that support everything we send, in particular
-    # strict JSON-schema output.
-    "provider": {"require_parameters": True},
+    "provider": {
+        # Route only to providers that support everything we send, in particular
+        # strict JSON-schema output.
+        "require_parameters": True,
+        # Log excerpts are sent to the model. Use only providers that do not
+        # store prompts or train on them.
+        "data_collection": "deny",
+    },
     # Both models "think" before answering by default. A low effort keeps each
     # agent fast (about half the time in our measurements) with similar results.
     "reasoning": {"effort": "low"},

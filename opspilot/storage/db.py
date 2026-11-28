@@ -34,6 +34,8 @@ POOL_MAX_OVERFLOW = 3
 
 # The SQLAlchemy name for "PostgreSQL through the psycopg 3 driver".
 POSTGRES_DRIVER = "postgresql+psycopg"
+# Hosts on the same machine, where an unencrypted connection is acceptable.
+_LOCAL_HOSTS = frozenset({None, "", "localhost", "127.0.0.1", "::1"})
 
 logger = get_logger(__name__)
 
@@ -78,6 +80,20 @@ def normalise_database_url(url: str) -> URL:
     return parsed
 
 
+def _tls_options(url: URL) -> dict[str, str]:
+    """Require an encrypted connection when the URL says nothing about TLS.
+
+    Without ``sslmode`` the PostgreSQL client library tries TLS but quietly
+    falls back to an unencrypted connection if the server does not offer it.
+    Credentials and incident data must not travel in clear text, so
+    ``sslmode=require`` is added. A database on the same machine is the one
+    exception (local development). A URL that sets ``sslmode`` is respected.
+    """
+    if "sslmode" in url.query or url.host in _LOCAL_HOSTS:
+        return {}
+    return {"sslmode": "require"}
+
+
 def create_db_engine(url: str) -> Engine:
     """Create a new engine for a PostgreSQL or SQLite URL, without connecting.
 
@@ -110,6 +126,7 @@ def create_db_engine(url: str) -> Engine:
         max_overflow=POOL_MAX_OVERFLOW,
         # Options for psycopg, in addition to everything the URL says.
         connect_args={
+            **_tls_options(parsed),
             # The app's own limit wins over a connect_timeout in the URL.
             "connect_timeout": CONNECT_TIMEOUT_SECONDS,
             # Hosted Postgres is usually reached through a connection pooler

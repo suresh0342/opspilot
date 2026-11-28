@@ -9,6 +9,7 @@ alive between those re-runs:
   in, the current run). Stored on the server, so a visitor cannot edit it.
 """
 
+import logging
 from dataclasses import dataclass, field
 
 import streamlit as st
@@ -17,11 +18,13 @@ from opspilot.auth import AuthSession
 from opspilot.config import Settings, load_settings
 from opspilot.graph import PipelineDeps
 from opspilot.llm import OpenRouterLLM, StructuredLLM
-from opspilot.logging_setup import configure_logging
+from opspilot.logging_setup import configure_logging, get_logger, log_event
 from opspilot.models import AgentTrace, RunResult
 from opspilot.pipeline import PipelineRunner
 from opspilot.storage.db import get_engine
 from opspilot.storage.repository import Storage
+
+logger = get_logger(__name__)
 
 PAGE_ANALYSE = "Analyse"
 PAGE_HISTORY = "Past incidents"
@@ -53,6 +56,9 @@ def get_settings() -> Settings:
     """Load and validate the settings once, and set up redacted logging."""
     settings = load_settings(use_streamlit_secrets=True)
     configure_logging(settings.secret_values())
+    for problem in settings.problems:
+        # The messages name the setting and the rule, never the value.
+        log_event(logger, "settings_problem", level=logging.WARNING, detail=problem)
     return settings
 
 

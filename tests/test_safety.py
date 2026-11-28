@@ -15,6 +15,9 @@ from opspilot.safety import (
     wrap_untrusted,
 )
 
+# Parses like GitHub and Streamlit do: bare web addresses become links ("auto-linking").
+AUTO_LINKING_PARSER = MarkdownIt("gfm-like")
+
 OPEN_TAG = f"<{DATA_TAG}>"
 CLOSE_TAG = f"</{DATA_TAG}>"
 
@@ -87,18 +90,26 @@ def test_escape_slack_disables_mentions_and_links():
         "![x][](r)(https://attacker.example/p.png)",  # becomes an image after one clean-up pass
         "[x]: https://attacker.example/p.png and later ![x]",  # reference-style
         "<https://attacker.example/auto>",  # autolink
+        "see https://attacker.example/bare and www.attacker.example/www",
+        "glued_https://attacker.example/x and v2https://attacker.example/y",
+        "_www.attacker.example and ftp://attacker.example/f and //attacker.example/g",
+        "write to bob@attacker.example or mailto:bob@attacker.example",
         "`code` *bold* ~~gone~~ $x^2$",
         "first line\n# a heading\n- a list item\n1. numbered",
     ],
 )
-def test_plain_markdown_output_contains_no_links_images_code_or_blocks(hostile):
+def test_plain_markdown_output_contains_no_links_images_emphasis_or_blocks(hostile):
     cleaned = plain_markdown(hostile)
     assert "\n" not in cleaned
     # Parse the result like a markdown viewer would, as the body of a list item.
-    tokens = MarkdownIt("commonmark").parse(f"- [ ] {cleaned}")
-    inline = [child.type for token in tokens for child in (token.children or [])]
-    for forbidden in ("link_open", "image", "code_inline", "html_inline", "em_open", "strong_open"):
+    tokens = AUTO_LINKING_PARSER.parse(f"- [ ] {cleaned}")
+    children = [child for token in tokens for child in (token.children or [])]
+    inline = [child.type for child in children]
+    for forbidden in ("link_open", "image", "html_inline", "em_open", "strong_open"):
         assert forbidden not in inline, (forbidden, cleaned)
+    # A web address may only appear inside inline code, where no viewer links it.
+    plain_text = " ".join(child.content for child in children if child.type == "text")
+    assert "://" not in plain_text, cleaned
     block_types = {token.type for token in tokens}
     assert "heading_open" not in block_types
     assert sum(token.type == "list_item_open" for token in tokens) == 1  # no extra list items
@@ -112,6 +123,32 @@ def test_strip_markdown_links_keeps_the_text_readable_for_inline_code():
 def test_plain_markdown_keeps_command_line_double_hyphens_as_typed():
     # Streamlit would otherwise show " -- " as a long dash and change the command.
     cleaned = plain_markdown("Run kubectl exec checkout-pod -- sh, then tar --force")
-    assert cleaned == "Run kubectl exec checkout-pod \\-- sh, then tar --force"
+    assert cleaned == "Run kubectl exec checkout-pod `--` sh, then tar --force"
     rendered = MarkdownIt("commonmark").render(cleaned)
-    assert "kubectl exec checkout-pod -- sh, then tar --force" in rendered
+    assert "kubectl exec checkout-pod <code>--</code> sh, then tar --force" in rendered
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Open https://attacker.example/a?x=1&y=2 now",
+            "Open `https://attacker.example/a?x=1&y=2` now",
+        ),
+        ("see www.attacker.example/b today", "see `www.attacker.example/b` today"),
+        ("mail bob@attacker.example today", "mail `bob@attacker.example` today"),
+        ("curl http://10.0.0.1:8080/health | jq", "curl `http://10.0.0.1:8080/health` | jq"),
+        ("<https://attacker.example/auto>", "&lt;`https://attacker.example/auto`&gt;"),
+        ("set max_connections = 200", "set max_connections = 200"),
+    ],
+)
+def test_web_and_email_addresses_become_inline_code_not_links(text, expected):
+    assert plain_markdown(text) == expected
+
+
+def test_an_address_cannot_break_out_of_its_inline_code():
+    cleaned = plain_markdown("go to https://attacker.example/`](https://evil.example) now")
+    tokens = AUTO_LINKING_PARSER.parse(cleaned)
+    inline = [child.type for token in tokens for child in (token.children or [])]
+    assert "link_open" not in inline
+    assert "image" not in inline

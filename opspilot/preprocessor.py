@@ -96,9 +96,11 @@ _KLOG = re.compile(
     r"[\d:.]+\s+\d+\s+[\w./-]+:\d+\]\s+(?P<message>.*)$"
 )
 # nginx access log:  10.0.0.1 - - [24/Nov/2026:09:13:02 +0000] "GET /api/cart HTTP/1.1" 502 157
+# The request is matched in parts that cannot overlap (path, optional query,
+# optional protocol), so a crafted line cannot make the pattern slow.
 _NGINX_ACCESS = re.compile(
-    r'^\S+ - \S+ \[(?P<time>[^\]]+)\] "(?P<method>[A-Z]+) (?P<path>[^\s"?]+)[^"]*" '
-    r"(?P<status>\d{3}) "
+    r'^\S+ - \S+ \[(?P<time>[^\]]+)\] "(?P<method>[A-Z]+) (?P<path>[^\s"?]+)'
+    r'(?:\?[^\s"]*)?(?: [^"]*)?" (?P<status>\d{3}) '
 )
 # nginx error log:  2026/11/24 09:13:02 [error] 31#31: *48213 connect() failed ...
 _NGINX_ERROR = re.compile(

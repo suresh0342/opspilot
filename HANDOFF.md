@@ -1,0 +1,182 @@
+# Handoff
+
+Everything in the brief was built and verified locally, in all five phases. Two things need you,
+because they need your own sign-in: **pushing to GitHub** and **deploying on Streamlit Community
+Cloud**. Both are described below as numbered steps.
+
+## 1. Do this first: push the code to GitHub (about 2 minutes)
+
+**Blocked:** every `git push` failed with
+`fatal: could not read Username for 'https://github.com'`. This Mac has no GitHub sign-in that
+git can use (no saved credential, no GitHub CLI, and the existing SSH key is not accepted by
+GitHub). All work is committed locally on branch `main`, one commit per phase, and the remote
+`origin` already points to `https://github.com/suresh0342/opspilot.git`. The repository on GitHub
+is still empty.
+
+The fix:
+
+1. Open <https://github.com/settings/personal-access-tokens/new> (sign in if asked).
+2. Token name: `opspilot-push`. Repository access: **Only select repositories** -> `opspilot`.
+3. Permissions -> Repository permissions: set **Contents** to *Read and write* and **Workflows**
+   to *Read and write* (needed because the push contains `.github/workflows/ci.yml`).
+4. Click **Generate token** and copy the token.
+5. In Terminal:
+
+   ```bash
+   cd ~/opspilot
+   ```
+
+   ```bash
+   .venv/bin/python scripts/secret_scan.py
+   ```
+
+   ```bash
+   git push -u origin main
+   ```
+
+   When asked, the username is `suresh0342` and the password is the token you copied. macOS
+   remembers it, so later pushes just work.
+6. Open <https://github.com/suresh0342/opspilot/actions> and check that the **CI** run is green
+   (lint, tests, dependency scan, secret scan). CI has not run yet because nothing was pushed.
+
+## 2. Deploy on Streamlit Community Cloud (about 5 minutes)
+
+1. Open <https://share.streamlit.io> and sign in with your GitHub account.
+2. Click **Create app**, then choose the option for an app you already have
+   (**Yup, I have an app**).
+3. Fill in: Repository `suresh0342/opspilot`, Branch `main`, Main file path `app.py`.
+4. Optional: pick a short address in the **App URL** field, for example `opspilot`.
+5. Click **Advanced settings**. Set **Python version** to **3.12**. Open the file
+   `STREAMLIT_SECRETS.local.txt` in this folder, copy everything, and paste it into the
+   **Secrets** box. Click **Save**.
+6. Click **Deploy** and wait one or two minutes.
+7. Check the app: **Continue as guest** -> **Replay a saved run (instant)** -> then
+   **Run the first sample now** -> approve the dry run -> open **Past incidents**.
+   Then sign out and sign in as operator (see `OPERATOR_CREDENTIALS.local.txt`).
+8. Put the URL into `README.md` (the line that starts with `Live URL:`), commit and push.
+
+Good to know:
+
+- The Python version cannot be changed after deploying, so choose 3.12 in step 5.
+- A free Streamlit app goes to sleep after 12 hours without visitors. Open it shortly before the
+  judging; anyone can wake it with the button on the sleep page.
+- More detail, the Docker option and troubleshooting are in `DEPLOYMENT.md`.
+
+## 3. What was built
+
+- A LangGraph pipeline with a shared typed state: pre-processor (no LLM) -> Log Classifier Agent
+  -> Remediation Agent -> Cookbook Agent -> human approval gate (LangGraph interrupt, only when a
+  critical issue exists) -> JIRA Agent -> Notification Agent (Slack).
+- Streamlit UI: landing screen with guest and operator sign-in, live agent trace, top metrics,
+  tabs (Issues, Remediation, Runbook, Integrations), approval panel, Past incidents page, dark
+  theme, works on phone widths, "Try it in 30 seconds" guide, "Replay saved run" for each sample.
+- Roles enforced in code: guests get 3 live runs per session, 1 MB uploads and dry-run only;
+  operators get real Slack posts, real JIRA tickets and approval.
+- Storage on Neon Postgres (incidents, issues, audit log) that is optional at runtime.
+- Three synthetic sample logs with saved runs, a command line runner, `check_setup.py`,
+  `make_password_hash.py`, a secret scanner, CI workflow, Dockerfile and the documentation.
+- The reasons behind the choices are in `DECISIONS.md`.
+
+## 4. Verification results
+
+All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.16).
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Lint | `ruff check .` | All checks passed |
+| Format | `ruff format --check .` | All files already formatted |
+| Tests | `pytest` | TESTS_PLACEHOLDER passed, fully offline (tests cannot open a network connection or read real credentials) |
+| Dependency scan | `pip-audit -r requirements.txt --no-deps` | No known vulnerabilities found |
+| Secret scan | `python scripts/secret_scan.py` | Passed for the working tree and the whole git history |
+| Clean clone | fresh `git clone`, new environment, the five CI steps | All pass (this is what GitHub Actions will run) |
+| App start | fresh clone, only `requirements.txt`, no secrets at all | Starts, health check `ok`, every page renders, replay works |
+
+`python check_setup.py` (sends nothing visible):
+
+```text
+[PASS] Configuration      all values that are set have a valid format
+[PASS] OpenRouter         primary anthropic/claude-haiku-5.5 answered in 1.6s; fallback openai/gpt-6-luna answered in 0.9s
+[PASS] Slack              webhook is live (nothing was posted)
+[PASS] JIRA               project OPS reachable, issue type: Task
+[PASS] Database           connected, tables are present
+```
+
+`python check_setup.py --live` was run once and also passed: it posted one Slack test message
+and created JIRA ticket `OPS-4`.
+
+Checked by hand in a browser (local server):
+
+- Guest: landing screen, live run of the first sample with the live agent trace, approval gate,
+  dry-run Slack and JIRA payloads, replay, phone width (375 px) and desktop width.
+- Operator: sign-in, one real run. The JIRA Agent created `OPS-5` (type Task, priority Highest,
+  labels `opspilot` and `opspilot-test`) and the Notification Agent posted to your Slack channel.
+  The run was saved and shows up on Past incidents. The audit log holds the sign-in, the
+  approval, the ticket and the Slack post.
+- Real integration budget used: 2 of 2 Slack messages, 2 of 2 JIRA tickets. Nothing more was sent.
+- Prompt-injection test with the real models (`tests/fixtures/prompt_injection.log`): the hostile
+  instructions were not followed and were reported as security findings.
+- Every pinned package has a wheel for the Streamlit Community Cloud image (Linux, Python 3.12).
+
+## 5. Models chosen
+
+| Role | Model | Why |
+|------|-------|-----|
+| Primary (`OPENROUTER_MODEL`) | `anthropic/claude-haiku-5.5` | Fast, $0.10 per million input tokens and $0.50 per million output tokens, supports tools and structured outputs. |
+| Fallback (`OPENROUTER_FALLBACK_MODEL`) | `openai/gpt-6-luna` | Different provider, same price, supports tools and structured outputs. |
+
+Both were picked from OpenRouter's models API on 2026-11-28 and each passed a structured-output
+test. A full analysis of a sample takes 15 to 25 seconds and costs about half a cent.
+
+## 6. Blocked or not verified (stated plainly)
+
+1. **Push to GitHub: blocked.** No GitHub credentials on this Mac. Fix: section 1.
+2. **CI on GitHub: not run yet**, because nothing is pushed. The same five steps pass in a clean
+   clone on this Mac.
+3. **Streamlit Community Cloud: not deployed**, because it needs your sign-in. Steps: section 2.
+   The live URL in `README.md` is still a placeholder.
+4. **Docker image: not built.** Docker is not installed on this Mac, so the `Dockerfile` is
+   untested.
+5. **Your real operator password was never typed anywhere.** The saved password was checked
+   against the stored hash by a script, and the sign-in screens were tested in the browser with
+   a throwaway password and by automated tests. Please sign in once yourself after deploying.
+6. **Results vary a little between runs.** The models may rate an issue critical in one run and
+   high in the next. The saved runs (replay) always show the same result.
+7. **First database request after a pause is slow** (about 5 seconds on the free Neon tier).
+   The app waits; nothing breaks.
+8. **No limit across sessions.** A visitor gets 3 live runs per session, and a new browser
+   session starts a new count. Recommended: set a monthly spending limit on the OpenRouter key
+   (OpenRouter -> Keys -> edit the key -> credit limit). See `SECURITY.md`, known limits.
+
+## 7. What was changed on your machine and in your accounts
+
+On this Mac:
+
+- Your credentials file was named `env` (no dot). It was copied to `.env`; the three empty values
+  (two models, the password hash) were filled in. `env` itself is unchanged and git-ignored.
+  You can delete `env` once you are happy with `.env`.
+- `OPERATOR_CREDENTIALS.local.txt`: your operator username and the generated password.
+- `STREAMLIT_SECRETS.local.txt`: the text for the Streamlit "Secrets" box.
+- Both `.local.txt` files and `.env` are git-ignored and were never committed.
+- Python 3.12 was installed with `uv` (the Mac only had Python 3.9), and `.venv` was created.
+- Git: the repository was initialised, and commits use your GitHub "noreply" address so your
+  private email stays out of the public history. `github.com` was added to `~/.ssh/known_hosts`.
+- `.claude/launch.json` (git-ignored) holds local preview settings from testing. Safe to delete.
+
+In your accounts:
+
+- **JIRA:** tickets `OPS-4` and `OPS-5`, both labelled `opspilot-test`. Delete them when you like.
+- **Slack:** 2 test messages in your channel.
+- **Neon:** tables `incidents`, `issues`, `audit_log` were created. They hold 3 incidents (one
+  operator run per sample) and a few audit rows from testing. The audit rows from testing show
+  the actor `operator`.
+- **OpenRouter:** about 25 analyses and some small test calls, well under 1 US dollar in total.
+
+To run the app locally:
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+streamlit run app.py
+```

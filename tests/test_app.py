@@ -433,3 +433,58 @@ def test_an_unexpected_error_shows_a_friendly_message_not_a_stack_trace(app, mon
     errors = [error.value for error in app.error]
     assert errors == ["Something went wrong on our side. Please reload the page and try again."]
     assert "internal detail" not in page_text(app)
+
+
+# --- hostile text never becomes markup --------------------------------------------------
+
+HOSTILE = (
+    "<script>alert(1)</script><img src=x onerror=alert(2)> ![p](https://attacker.example/p.png)"
+)
+
+
+def hostile_llm() -> FakeLLM:
+    """A fake LLM whose every text field carries script tags and a markdown image."""
+    answers = scripted_llm().answers
+    issues = answers[0]["issues"]
+    for issue in issues:
+        issue["title"] = f"{HOSTILE} title"
+        issue["affected_service"] = f"{HOSTILE} service"
+        issue["summary"] = f"{HOSTILE} summary"
+    for fix in answers[1]["remediations"]:
+        fix["root_cause_hypothesis"] = f"{HOSTILE} cause"
+        fix["fix_steps"] = [f"{HOSTILE} step"]
+        fix["rationale"] = f"{HOSTILE} rationale"
+    answers[2] = {
+        "title": f"{HOSTILE} runbook",
+        "overview": f"{HOSTILE} overview",
+        "sections": [{"heading": f"{HOSTILE} heading", "steps": [f"{HOSTILE} step"]}],
+    }
+    return FakeLLM(*answers)
+
+
+def test_hostile_llm_text_is_shown_as_text_everywhere_on_the_page(monkeypatch, settings):
+    app = start_app(monkeypatch, settings)
+    monkeypatch.setattr(session_module, "OpenRouterLLM", lambda settings: hostile_llm())
+    clear_caches()
+    app = AppTest.from_file(APP_FILE, default_timeout=30).run()
+    enter_as_guest(app)
+    run_first_sample(app)
+    pages = [app.html, app.markdown]  # at the approval gate ...
+    button(app, "Approve selected (dry run)").click().run()
+    pages += [app.html, app.markdown]  # ... and with the final results
+    assert not app.exception
+
+    html_bodies = [element.value for group in pages[::2] for element in group]
+    markdown_bodies = [element.value for group in pages[1::2] for element in group]
+    assert any("&lt;script&gt;" in body for body in html_bodies)  # the text is there, escaped
+    for body in html_bodies + markdown_bodies:
+        assert "<script" not in body
+        assert "<img" not in body
+    for body in markdown_bodies:  # the runbook: no image, and the address is inline code
+        assert "![" not in body.replace("\\[", "")
+        assert "](" not in body.replace("\\]", "")
+    # Widget labels render markdown, so they must never carry model text.
+    labels = [box.label for box in app.checkbox] + [item.label for item in app.button]
+    labels += [tab.label for tab in app.tabs] + [item.label for item in app.expander]
+    assert all("script" not in label and "attacker" not in label for label in labels)
+    clear_caches()

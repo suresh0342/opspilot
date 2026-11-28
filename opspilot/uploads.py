@@ -40,7 +40,7 @@ def safe_filename(name: str) -> str:
     """Turn the name of an uploaded file into a harmless single-line string.
 
     The name is chosen by whoever uploads the file, and it is later shown in
-    the UI, stored in the database and sent to Slack and JIRA. This function:
+    the UI, stored in the database and sent to Slack. This function:
 
     * keeps only the last path component (forward and backward slashes both
       count as separators),

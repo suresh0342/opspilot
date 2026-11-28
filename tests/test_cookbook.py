@@ -315,7 +315,8 @@ def test_reference_style_links_cannot_be_split_across_fields():
 
     markdown = render_runbook_markdown(output, [make_issue()], source_name="app.log")
 
-    assert "**Overview:** \\[pixel\\]: https://attacker.example/p.png\n" in markdown
+    # The web address is shown as inline code, so no viewer turns it into a link.
+    assert "**Overview:** \\[pixel\\]: `https://attacker.example/p.png`\n" in markdown
     assert "- [ ] Look at !\\[pixel\\] and \\[pixel\\]\n" in markdown
     assert DANGEROUS_TOKENS.isdisjoint(token.type for token in parse(markdown))
 
@@ -361,7 +362,10 @@ def test_random_mixes_of_markdown_symbols_never_change_the_document():
         kinds = [token.type for token in parse(markdown)]
 
         assert DANGEROUS_TOKENS.isdisjoint(kinds), text
-        assert kinds.count("code_inline") == 1, text  # only the file name is inline code
+        # Inline code is used only for the file name and for web addresses.
+        codes = [token.content for token in parse(markdown) if token.type == "code_inline"]
+        not_an_address = [code for code in codes if "://" not in code]
+        assert len(not_an_address) <= 1, text  # at most the file name
         assert layout(markdown) == harmless_layout, text
 
 

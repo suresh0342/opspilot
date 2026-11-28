@@ -31,7 +31,7 @@ decided and why, so it can be reviewed and changed later.
 | 12 | The Cookbook Agent returns structured sections; code renders the markdown checklist. | The runbook always has a valid format, and all model text passes one sanitiser before it becomes markdown (no links, images or HTML). |
 | 13 | The JIRA Agent and the Notification Agent are deterministic code, not LLM calls. | They only place validated data into fixed templates. The LLM never decides whether, where or what to send to an external system, which removes a whole class of prompt-injection risks and makes these steps fast and free. |
 | 14 | A failing step never raises. It stores a friendly message, and later steps skip themselves. | The user keeps the partial results (for example the issues) and sees one clear message instead of a crash. |
-| 15 | Large logs: at most 20,000 lines are analysed and at most 40 error groups (about 6,000 tokens) are sent to the LLM. | Keeps every request far below the model limits and keeps cost predictable. The UI says when a file was cut. |
+| 15 | Large logs: at most 20,000 lines are analysed, and at most 40 error groups (32,000 characters, about 8,000 tokens) are sent to the LLM. | Keeps every request far below the model limits and keeps cost predictable. The page says when a file was cut. |
 
 ## Roles, sign-in and storage
 
@@ -51,7 +51,7 @@ decided and why, so it can be reviewed and changed later.
 | # | Decision | Why |
 |---|----------|-----|
 | 24 | `check_setup.py` sends nothing visible by default. The Slack check posts an empty payload, which a live webhook rejects with HTTP 400 without posting. `--live` posts one message and creates one test ticket. | The checker runs often (after every phase and in the handoff), and the build was limited to two real Slack messages and two real tickets in total. |
-| 25 | A retry is done once, and only for timeouts, connection errors, HTTP 429 and 5xx. | These are the cases where a second try can help. A retried POST can in rare cases create a duplicate (if the first request succeeded but its answer was lost); this is listed under known limits in SECURITY.md. |
+| 25 | A retry is done once, and only for timeouts, connection errors, HTTP 429, 500, 502, 503 and 504. | These are the cases where a second try can help. A retried POST can in rare cases create a duplicate (if the first request succeeded but its answer was lost); this is listed under known limits in SECURITY.md. |
 | 26 | The UI drives each run as a small state machine and can continue a run that Streamlit interrupted. | Streamlit stops the running script when the visitor clicks something. The next script run continues from the last finished step instead of losing the run. |
 
 ## Speed, replay and the real integration check
@@ -65,3 +65,4 @@ decided and why, so it can be reviewed and changed later.
 | 31 | The real integration check used exactly the allowed budget: 2 Slack messages and 2 JIRA tickets (`OPS-4` from `check_setup.py --live`, `OPS-5` from one operator run through the UI), both labelled `opspilot-test`. | Proves the real path end to end (issue type lookup, priority, description format, links, Slack post, audit log, history) while keeping test data small and easy to delete. |
 | 32 | The history was filled with one operator run per bundled sample. Two of them were made with Slack and JIRA switched off (dry run). | Judges who open "Past incidents" see real stored runs, and the budget for real posts was not exceeded. |
 | 33 | No global rate limit across sessions was added. | The brief asks for a per-session guest limit. A visitor can get a new quota by opening a new session; each run is capped at a few thousand tokens. Setting a spending limit on the OpenRouter key is the recommended safety net (see HANDOFF.md and SECURITY.md). |
+| 34 | OpenRouter may only route to providers that do not store prompts (`provider.data_collection = "deny"`). | Log excerpts can contain internal details. Both chosen models were tested and still answer with this restriction. |

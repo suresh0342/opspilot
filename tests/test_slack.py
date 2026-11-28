@@ -85,7 +85,7 @@ def test_guest_never_posts_even_though_slack_is_configured(webhook, audit):
     assert webhook.call_count == 0
     assert result.dry_run is True
     assert result.payload == PAYLOAD
-    assert result.channel == "#ops-alerts"
+    assert result.channel is None  # a guest is not told which channel is configured
     assert result.note.startswith("Guest session")
     audit.assert_not_called()
 

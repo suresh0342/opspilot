@@ -1217,3 +1217,24 @@ def test_main_when_the_database_cannot_be_reached(run_main, postgres_calls):
     assert "OperationalError" in errors  # the type of the error, not its text
     assert len(postgres_calls) == 1
     _assert_no_connection_details(errors)
+
+
+# --- TLS for remote PostgreSQL ---------------------------------------------------------
+
+
+def test_remote_postgres_without_sslmode_gets_tls_required():
+    url = db.normalise_database_url("postgresql://app:pw@db.example.test/prod")
+    assert db._tls_options(url) == {"sslmode": "require"}
+
+
+def test_sslmode_from_the_url_is_respected():
+    for mode in ("require", "verify-full", "disable"):
+        url = db.normalise_database_url(f"postgresql://app:pw@db.example.test/prod?sslmode={mode}")
+        assert db._tls_options(url) == {}
+        assert url.query["sslmode"] == mode
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "[::1]"])
+def test_local_postgres_may_be_unencrypted(host):
+    url = db.normalise_database_url(f"postgresql://app:pw@{host}/dev")
+    assert db._tls_options(url) == {}

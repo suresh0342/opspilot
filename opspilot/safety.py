@@ -37,8 +37,20 @@ _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # backslash in front, markdown shows each of them as an ordinary character.
 _MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]~$]")
 # Streamlit shows a double hyphen between two spaces as a long dash, which would
-# change commands such as "kubectl exec pod -- sh". A backslash keeps it as typed.
+# change commands such as "kubectl exec pod -- sh". As inline code it stays as typed.
 _SPACED_DOUBLE_HYPHEN = re.compile(r"(?<=\s)--(?=\s)")
+# A bare address that a markdown viewer may turn into a link:
+#   scheme://...   any scheme (https, ftp, ...), also when glued to the text before it
+#   //host...      an address without a scheme
+#   www....        a web address without a scheme
+#   name@host.tld  an email address
+# It ends at white space, at a backtick, or at an escaped angle bracket (&lt; or &gt;).
+_ADDRESS_CHARACTER = r"(?:(?!&[lg]t;)[^\s`])"
+_BARE_ADDRESS = re.compile(
+    r"(?i)(?:[a-z][a-z0-9+.-]*://|(?<![a-z0-9/:])//(?=[a-z0-9])|(?<![a-z0-9])www\.)"
+    rf"{_ADDRESS_CHARACTER}+"
+    r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+)
 
 
 def wrap_untrusted(payload: object) -> str:
@@ -79,11 +91,28 @@ def plain_markdown(text: str) -> str:
     breaks are removed, because a new line could start a heading or a list.
     The underscore is left alone: inside a word such as ``max_connections`` it
     is an ordinary character already.
+
+    Web and email addresses are shown as inline code. Markdown viewers turn a
+    bare address into a clickable link, and a link taken from a log file could
+    lead to a hostile page. Inside inline code it stays plain, copyable text.
     """
+    parts = []
+    position = 0
+    stripped = strip_markdown_links(text)
+    for address in _BARE_ADDRESS.finditer(stripped):
+        parts.append(_escape_markdown(stripped[position : address.start()]))
+        # The pattern cannot match a backtick, so the address cannot end the code early.
+        parts.append(f"`{address.group(0)}`")
+        position = address.end()
+    parts.append(_escape_markdown(stripped[position:]))
+    return " ".join("".join(parts).split())
+
+
+def _escape_markdown(text: str) -> str:
+    """Put a backslash in front of every character that markdown treats as formatting."""
     # \g<0> stands for the character that was found: it gets a backslash in front.
-    escaped = _MARKDOWN_SPECIAL.sub(r"\\\g<0>", strip_markdown_links(text))
-    escaped = _SPACED_DOUBLE_HYPHEN.sub(r"\\--", escaped)
-    return " ".join(escaped.split())
+    escaped = _MARKDOWN_SPECIAL.sub(r"\\\g<0>", text)
+    return _SPACED_DOUBLE_HYPHEN.sub("`--`", escaped)
 
 
 def escape_slack(text: str) -> str:

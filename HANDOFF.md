@@ -9,9 +9,9 @@ Cloud**. Both are described below as numbered steps.
 **Blocked:** every `git push` failed with
 `fatal: could not read Username for 'https://github.com'`. This Mac has no GitHub sign-in that
 git can use (no saved credential, no GitHub CLI, and the existing SSH key is not accepted by
-GitHub). All work is committed locally on branch `main`, one commit per phase, and the remote
-`origin` already points to `https://github.com/suresh0342/opspilot.git`. The repository on GitHub
-is still empty.
+GitHub). All work is committed locally on branch `main`, at least one commit per phase, and the
+remote `origin` already points to `https://github.com/suresh0342/opspilot.git`. The last attempt
+was made after the final commit, with the same result. The repository on GitHub is still empty.
 
 The fix:
 
@@ -131,8 +131,12 @@ Checked by hand in a browser (local server):
   The run was saved and shows up on Past incidents. The audit log holds the sign-in, the
   approval, the ticket and the Slack post.
 - Real integration budget used: 2 of 2 Slack messages, 2 of 2 JIRA tickets. Nothing more was sent.
-- Prompt-injection test with the real models (`tests/fixtures/prompt_injection.log`): the hostile
-  instructions were not followed and were reported as security findings.
+- Prompt-injection test with the real models (`tests/fixtures/prompt_injection.log`), repeated
+  after the phase 5 fixes: the hostile instructions were not followed, the real critical issue
+  kept its severity, and the injection attempts were reported as security findings.
+- After the phase 5 fixes: one more live guest run in the browser (trace, approval gate, the
+  quiet finish, dry-run results), two live runs from the command line, and the replay in a
+  fresh clone without any secrets.
 - Every pinned package has a wheel for the Streamlit Community Cloud image (Linux, Python 3.12).
 
 ## 5. Models chosen

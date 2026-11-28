@@ -1,0 +1,33 @@
+# Streamlit settings for OpsPilot: the dark theme and safe defaults.
+# Secrets do NOT go in this file. They go in .env (local) or in the "Secrets"
+# box on Streamlit Community Cloud.
+
+[theme]
+base = "dark"
+primaryColor = "#2DD4BF"
+backgroundColor = "#0A0E15"
+secondaryBackgroundColor = "#121925"
+textColor = "#E6EBF4"
+borderColor = "#232D3F"
+linkColor = "#5EEAD4"
+baseRadius = "0.65rem"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#0D121B"
+secondaryBackgroundColor = "#161E2C"
+
+[client]
+# Visitors never see Python error details or stack traces in the browser.
+showErrorDetails = "none"
+# Hide the developer menu (rerun, clear cache, deploy).
+toolbarMode = "minimal"
+
+[server]
+# Largest upload Streamlit accepts, in MB. The app enforces the real limits:
+# 1 MB for guests and 5 MB for operators (see opspilot/uploads.py).
+maxUploadSize = 5
+
+[browser]
+gatherUsageStats = false

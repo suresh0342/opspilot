@@ -1,0 +1,88 @@
+"""The left panel: current role, log source picker, Run button and sign-out."""
+
+import streamlit as st
+
+from opspilot import auth
+from opspilot.errors import UploadError
+from opspilot.models import Role
+from opspilot.samples import SAMPLES, Sample, load_sample_text
+from opspilot.ui.analysis import LogSource, live_run_block_reason, start_live_run
+from opspilot.ui.session import auth_session, reset_session
+from opspilot.ui.theme import badge, brand_html
+from opspilot.uploads import ALLOWED_EXTENSIONS, max_upload_bytes, safe_filename, validate_upload
+
+SOURCE_SAMPLE = "Bundled sample"
+SOURCE_UPLOAD = "Upload a log"
+
+
+def _render_role(session: auth.AuthSession) -> None:
+    if session.role is Role.OPERATOR:
+        text = "<strong>Operator</strong><br>Real Slack posts and JIRA tickets, with approval."
+        tone = "ok"
+    else:
+        left = auth.live_runs_left(session)
+        text = (
+            f"<strong>Guest</strong><br>{left} of {auth.GUEST_MAX_LIVE_RUNS} live analyses left. "
+            "Slack and JIRA are dry-run only."
+        )
+        tone = "accent"
+    role_name = session.role.value if session.role else "guest"
+    st.html(f'<div class="op-role">{badge(role_name, tone)}<br>{text}</div>')
+
+
+def _pick_source(role: Role) -> LogSource | None:
+    """Let the user choose a sample or upload a file. Returns None when nothing usable is chosen."""
+    mode = st.radio(
+        "Log source", [SOURCE_SAMPLE, SOURCE_UPLOAD], horizontal=True, label_visibility="collapsed"
+    )
+    if mode == SOURCE_SAMPLE:
+        sample: Sample = st.selectbox("Sample log", SAMPLES, format_func=lambda item: item.title)
+        st.caption(sample.description)
+        return LogSource(name=sample.filename, text=load_sample_text(sample), kind="sample")
+
+    megabytes = max_upload_bytes(role) // (1024 * 1024)
+    uploaded = st.file_uploader(
+        f"Log file ({' or '.join(ALLOWED_EXTENSIONS)}, up to {megabytes} MB)",
+        type=[extension.lstrip(".") for extension in ALLOWED_EXTENSIONS],
+        max_upload_size=megabytes,
+    )
+    if uploaded is None:
+        return None
+    try:
+        # Size, extension and encoding are checked on the server, whatever the browser sent.
+        text = validate_upload(uploaded.name, uploaded.getvalue(), role)
+    except UploadError as error:
+        st.error(error.user_message)
+        return None
+    return LogSource(name=safe_filename(uploaded.name), text=text, kind="upload")
+
+
+def render_sidebar() -> None:
+    """Draw the left panel and react to its buttons."""
+    session = auth_session()
+    with st.sidebar:
+        st.html(brand_html())
+        _render_role(session)
+        st.divider()
+
+        source = _pick_source(session.role or Role.GUEST)
+        reason = live_run_block_reason()
+        if st.button(
+            "Run analysis",
+            type="primary",
+            icon=":material/play_arrow:",
+            width="stretch",
+            disabled=source is None or reason is not None,
+        ):
+            error = start_live_run(source)
+            if error is None:
+                st.rerun()
+            st.error(error)
+        if reason is not None:
+            st.caption(reason)
+
+        st.divider()
+        if st.button("Sign out", icon=":material/logout:", width="stretch"):
+            auth.sign_out(session)
+            reset_session()
+            st.rerun()

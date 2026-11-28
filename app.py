@@ -1,0 +1,61 @@
+"""OpsPilot: the Streamlit entry point.
+
+Run locally with::
+
+    streamlit run app.py
+
+Streamlit runs this file from top to bottom on every user interaction, so it
+only decides which screen to show. The screens live in ``opspilot/ui``.
+"""
+
+import streamlit as st
+
+from opspilot import auth
+from opspilot.logging_setup import get_logger, log_event
+from opspilot.models import Role
+from opspilot.ui.analysis import render_analysis_page
+from opspilot.ui.landing import render_landing
+from opspilot.ui.session import auth_session, get_settings, pop_notice, reset_session, set_notice
+from opspilot.ui.sidebar import render_sidebar
+from opspilot.ui.theme import inject_css
+
+logger = get_logger("opspilot.app")
+
+SESSION_EXPIRED = "Your operator session expired after 30 minutes without activity."
+UNEXPECTED_ERROR = "Something went wrong on our side. Please reload the page and try again."
+
+
+def main() -> None:
+    """Show the landing screen or the app, depending on the sign-in state."""
+    get_settings()  # loads and validates the configuration once per server start
+    session = auth_session()
+
+    if session.role is Role.OPERATOR and auth.is_session_expired(session):
+        auth.sign_out(session)
+        reset_session()
+        set_notice(SESSION_EXPIRED)
+
+    if session.role is None:
+        notice = pop_notice()
+        if notice:
+            st.warning(notice)
+        render_landing()
+        return
+
+    auth.touch(session)
+    render_sidebar()
+    render_analysis_page()
+
+
+st.set_page_config(
+    page_title="OpsPilot",
+    page_icon=":material/explore:",
+    layout="wide",
+    initial_sidebar_state="auto",  # open on desktop, closed on phones
+)
+inject_css()
+try:
+    main()
+except Exception as error:  # the visitor must never see a stack trace
+    log_event(logger, "page_crashed", error_type=type(error).__name__)
+    st.error(UNEXPECTED_ERROR)

@@ -36,7 +36,8 @@ _UNNAMED_FILE = "unnamed file"
 # reference-style links. A backslash in front of each of these characters
 # makes markdown show it as an ordinary character, so nothing that is left can
 # turn into a link, an image or code. The underscore is not in the list: inside
-# a word such as max_connections it already is an ordinary character.
+# a word such as max_connections it already is an ordinary character (around a
+# word it can still make the word italic, which is harmless).
 _MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]~$]")
 
 
@@ -99,7 +100,7 @@ def render_runbook_markdown(output: RunbookOutput, issues: list[Issue], *, sourc
 
     Args:
         output: the title, overview and sections written by the LLM.
-        issues: the issues the runbook covers, listed at the end.
+        issues: the issues the runbook covers (at least one), listed at the end.
         source_name: file name of the analysed log.
 
     Returns:

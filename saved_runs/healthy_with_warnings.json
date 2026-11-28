@@ -1,0 +1,433 @@
+{
+  "run_id": "saved-healthy_with_warnings",
+  "source_name": "healthy_with_warnings.log",
+  "source_kind": "sample",
+  "role": "guest",
+  "started_at": "2026-11-28T13:40:30.122965Z",
+  "finished_at": "2026-11-28T13:40:48.287558Z",
+  "preprocess": {
+    "total_lines": 250,
+    "parsed_lines": 250,
+    "level_counts": {
+      "DEBUG": 31,
+      "INFO": 199,
+      "WARN": 20
+    },
+    "groups": [
+      {
+        "group_id": "G1",
+        "signature": "WARN inventory-service slow query took <N> ms (threshold <N> ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = <N>",
+        "level": "WARN",
+        "service": "inventory-service",
+        "count": 4,
+        "first_seen": "2026-11-24T08:04:18.563Z",
+        "last_seen": "2026-11-24T08:38:36.311Z",
+        "sample_lines": [
+          "2026-11-24T08:04:18.563Z WARN [inventory-service] slow query took 1240 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17",
+          "2026-11-24T08:13:54.745Z WARN [inventory-service] slow query took 1105 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17",
+          "2026-11-24T08:27:12.266Z WARN [inventory-service] slow query took 1388 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 4"
+        ]
+      },
+      {
+        "group_id": "G2",
+        "signature": "WARN cache eviction rate <N>/s above target <N>/s (memory <N>% of <N> MB)",
+        "level": "WARN",
+        "service": "cache",
+        "count": 4,
+        "first_seen": "2026-11-24T08:09:06.577Z",
+        "last_seen": "2026-11-24T08:40:12.833Z",
+        "sample_lines": [
+          "2026-11-24T08:09:06.577Z WARN [cache] eviction rate 14.2/s above target 10.0/s (memory 91% of 2048 MB)",
+          "2026-11-24T08:19:36.434Z WARN [cache] eviction rate 12.8/s above target 10.0/s (memory 92% of 2048 MB)",
+          "2026-11-24T08:29:54.786Z WARN [cache] eviction rate 15.1/s above target 10.0/s (memory 93% of 2048 MB)"
+        ]
+      },
+      {
+        "group_id": "G3",
+        "signature": "WARN api-gateway upstream inventory-service responded in <N> ms; retry <N> of <N> succeeded",
+        "level": "WARN",
+        "service": "api-gateway",
+        "count": 3,
+        "first_seen": "2026-11-24T08:04:24.074Z",
+        "last_seen": "2026-11-24T08:38:42.132Z",
+        "sample_lines": [
+          "2026-11-24T08:04:24.074Z WARN [api-gateway] upstream inventory-service responded in 2130 ms; retry 1 of 3 succeeded",
+          "2026-11-24T08:27:18.442Z WARN [api-gateway] upstream inventory-service responded in 2410 ms; retry 1 of 3 succeeded",
+          "2026-11-24T08:38:42.132Z WARN [api-gateway] upstream inventory-service responded in 2055 ms; retry 1 of 3 succeeded"
+        ]
+      },
+      {
+        "group_id": "G4",
+        "signature": "WARN api-gateway client mobile-app/<N> called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned <N>-<N>-<N>)",
+        "level": "WARN",
+        "service": "api-gateway",
+        "count": 3,
+        "first_seen": "2026-11-24T08:06:42.907Z",
+        "last_seen": "2026-11-24T08:35:48.893Z",
+        "sample_lines": [
+          "2026-11-24T08:06:42.907Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)",
+          "2026-11-24T08:21:30.855Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)",
+          "2026-11-24T08:35:48.893Z WARN [api-gateway] client mobile-app/3.1.9 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)"
+        ]
+      },
+      {
+        "group_id": "G5",
+        "signature": "WARN auth-service TLS certificate for auth.internal.example expires in <N> days (<N>-<N>-<N>); renewal is not scheduled",
+        "level": "WARN",
+        "service": "auth-service",
+        "count": 2,
+        "first_seen": "2026-11-24T08:00:24.731Z",
+        "last_seen": "2026-11-24T08:30:24.717Z",
+        "sample_lines": [
+          "2026-11-24T08:00:24.731Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled",
+          "2026-11-24T08:30:24.717Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled"
+        ]
+      },
+      {
+        "group_id": "G6",
+        "signature": "WARN inventory-service disk usage on /var/lib/data at <N>% (warning threshold <N>%)",
+        "level": "WARN",
+        "service": "inventory-service",
+        "count": 2,
+        "first_seen": "2026-11-24T08:11:00.701Z",
+        "last_seen": "2026-11-24T08:41:00.384Z",
+        "sample_lines": [
+          "2026-11-24T08:11:00.701Z WARN [inventory-service] disk usage on /var/lib/data at 71% (warning threshold 70%)",
+          "2026-11-24T08:41:00.384Z WARN [inventory-service] disk usage on /var/lib/data at 72% (warning threshold 70%)"
+        ]
+      },
+      {
+        "group_id": "G7",
+        "signature": "WARN scheduler GC pause <N> ms exceeded target <N> ms",
+        "level": "WARN",
+        "service": "scheduler",
+        "count": 2,
+        "first_seen": "2026-11-24T08:16:12.903Z",
+        "last_seen": "2026-11-24T08:33:18.835Z",
+        "sample_lines": [
+          "2026-11-24T08:16:12.903Z WARN [scheduler] GC pause 480 ms exceeded target 200 ms",
+          "2026-11-24T08:33:18.835Z WARN [scheduler] GC pause 512 ms exceeded target 200 ms"
+        ]
+      }
+    ],
+    "total_groups": 7,
+    "truncated": false,
+    "notes": []
+  },
+  "issues": [
+    {
+      "title": "auth-service: TLS certificate for auth.internal.example expires in 21 days with no renewal scheduled",
+      "category": "certificate",
+      "severity": "high",
+      "affected_service": "auth-service",
+      "summary": "The TLS certificate for auth.internal.example expires on 2026-12-15 and the log states that renewal is not scheduled. Expiry would break TLS for the authentication endpoint.",
+      "group_ids": [
+        "G5"
+      ],
+      "id": "ISSUE-1",
+      "evidence_lines": [
+        "2026-11-24T08:00:24.731Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled",
+        "2026-11-24T08:30:24.717Z WARN [auth-service] TLS certificate for auth.internal.example expires in 21 days (2026-12-15); renewal is not scheduled"
+      ],
+      "occurrences": 2,
+      "first_seen": "2026-11-24T08:00:24.731Z",
+      "last_seen": "2026-11-24T08:30:24.717Z"
+    },
+    {
+      "title": "inventory-service: slow stock_levels queries exceeding 1000 ms threshold",
+      "category": "performance",
+      "severity": "medium",
+      "affected_service": "inventory-service",
+      "summary": "Queries selecting from stock_levels by warehouse_id took between 1105 and 1388 ms against a 1000 ms threshold, intermittently between 08:04 and 08:38. The api-gateway reports slow upstream responses from inventory-service in the same window.",
+      "group_ids": [
+        "G1",
+        "G3"
+      ],
+      "id": "ISSUE-2",
+      "evidence_lines": [
+        "2026-11-24T08:04:18.563Z WARN [inventory-service] slow query took 1240 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17",
+        "2026-11-24T08:04:24.074Z WARN [api-gateway] upstream inventory-service responded in 2130 ms; retry 1 of 3 succeeded",
+        "2026-11-24T08:13:54.745Z WARN [inventory-service] slow query took 1105 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17",
+        "2026-11-24T08:27:18.442Z WARN [api-gateway] upstream inventory-service responded in 2410 ms; retry 1 of 3 succeeded",
+        "2026-11-24T08:27:12.266Z WARN [inventory-service] slow query took 1388 ms (threshold 1000 ms): SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 4"
+      ],
+      "occurrences": 7,
+      "first_seen": "2026-11-24T08:04:18.563Z",
+      "last_seen": "2026-11-24T08:38:42.132Z"
+    },
+    {
+      "title": "cache: eviction rate above target while memory usage climbs to 93%",
+      "category": "resource_exhaustion",
+      "severity": "medium",
+      "affected_service": "cache",
+      "summary": "Cache eviction rate ran at 12.8 to 15.1 per second against a 10.0 per second target while memory rose from 91% to 93% of 2048 MB between 08:09 and 08:40.",
+      "group_ids": [
+        "G2"
+      ],
+      "id": "ISSUE-3",
+      "evidence_lines": [
+        "2026-11-24T08:09:06.577Z WARN [cache] eviction rate 14.2/s above target 10.0/s (memory 91% of 2048 MB)",
+        "2026-11-24T08:19:36.434Z WARN [cache] eviction rate 12.8/s above target 10.0/s (memory 92% of 2048 MB)",
+        "2026-11-24T08:29:54.786Z WARN [cache] eviction rate 15.1/s above target 10.0/s (memory 93% of 2048 MB)"
+      ],
+      "occurrences": 4,
+      "first_seen": "2026-11-24T08:09:06.577Z",
+      "last_seen": "2026-11-24T08:40:12.833Z"
+    },
+    {
+      "title": "inventory-service: disk usage on /var/lib/data rising past warning threshold",
+      "category": "storage",
+      "severity": "medium",
+      "affected_service": "inventory-service",
+      "summary": "Disk usage on /var/lib/data reached 71% and then 72%, above the 70% warning threshold, between 08:11 and 08:41. The volume is still well below full.",
+      "group_ids": [
+        "G6"
+      ],
+      "id": "ISSUE-4",
+      "evidence_lines": [
+        "2026-11-24T08:11:00.701Z WARN [inventory-service] disk usage on /var/lib/data at 71% (warning threshold 70%)",
+        "2026-11-24T08:41:00.384Z WARN [inventory-service] disk usage on /var/lib/data at 72% (warning threshold 70%)"
+      ],
+      "occurrences": 2,
+      "first_seen": "2026-11-24T08:11:00.701Z",
+      "last_seen": "2026-11-24T08:41:00.384Z"
+    },
+    {
+      "title": "scheduler: GC pauses exceed 200 ms target",
+      "category": "performance",
+      "severity": "low",
+      "affected_service": "scheduler",
+      "summary": "Garbage collection pauses of 480 ms and 512 ms exceeded the 200 ms target at 08:16 and 08:33.",
+      "group_ids": [
+        "G7"
+      ],
+      "id": "ISSUE-5",
+      "evidence_lines": [
+        "2026-11-24T08:16:12.903Z WARN [scheduler] GC pause 480 ms exceeded target 200 ms",
+        "2026-11-24T08:33:18.835Z WARN [scheduler] GC pause 512 ms exceeded target 200 ms"
+      ],
+      "occurrences": 2,
+      "first_seen": "2026-11-24T08:16:12.903Z",
+      "last_seen": "2026-11-24T08:33:18.835Z"
+    },
+    {
+      "title": "api-gateway: clients still calling deprecated /api/v1/stock endpoint",
+      "category": "configuration",
+      "severity": "low",
+      "affected_service": "api-gateway",
+      "summary": "Mobile app clients versions 3.2.1 and 3.1.9 are calling the deprecated /api/v1/stock endpoint. Removal is planned for 2027-01-31, so clients must move to /api/v2/stock.",
+      "group_ids": [
+        "G4"
+      ],
+      "id": "ISSUE-6",
+      "evidence_lines": [
+        "2026-11-24T08:06:42.907Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)",
+        "2026-11-24T08:21:30.855Z WARN [api-gateway] client mobile-app/3.2.1 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)",
+        "2026-11-24T08:35:48.893Z WARN [api-gateway] client mobile-app/3.1.9 called deprecated endpoint /api/v1/stock (use /api/v2/stock, removal planned 2027-01-31)"
+      ],
+      "occurrences": 3,
+      "first_seen": "2026-11-24T08:06:42.907Z",
+      "last_seen": "2026-11-24T08:35:48.893Z"
+    }
+  ],
+  "remediations": [
+    {
+      "issue_id": "ISSUE-1",
+      "root_cause_hypothesis": "Most likely the TLS certificate for auth.internal.example was issued without an automated renewal job or calendar reminder, so it will expire on 2026-12-15 with no one assigned to replace it.",
+      "fix_steps": [
+        "Confirm the expiry date and issuing certificate authority by inspecting the live certificate on auth.internal.example.",
+        "Request or generate a renewed certificate from the certificate owner or internal CA before 2026-12-15, keeping the same key and subject names.",
+        "Deploy the renewed certificate to auth-service and reload the service without disabling TLS.",
+        "Schedule automated renewal or a reminder 30 days before expiry, then verify the new expiry date on the endpoint."
+      ],
+      "rationale": "Renewing the certificate before it expires and adding a renewal schedule removes the single point of failure that would break TLS for authentication.",
+      "confidence": 0.85
+    },
+    {
+      "issue_id": "ISSUE-2",
+      "root_cause_hypothesis": "Probably the stock_levels query filtered by warehouse_id runs slowly because of a missing or unused index on warehouse_id, or because of load during the 08:04 to 08:38 window; the evidence does not confirm which.",
+      "fix_steps": [
+        "Run EXPLAIN on SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17 to check whether an index is used.",
+        "If no index exists on warehouse_id, plan to add one during a low-traffic window after testing it on a replica.",
+        "Check database load and lock activity for the 08:04 to 08:38 window to rule out contention.",
+        "Confirm the slow query log no longer shows queries above 1000 ms and that api-gateway retries have stopped."
+      ],
+      "rationale": "Checking the query plan first identifies whether a missing index or resource contention causes the slow lookups, which decides the fix.",
+      "confidence": 0.5
+    },
+    {
+      "issue_id": "ISSUE-3",
+      "root_cause_hypothesis": "Most likely the cache is undersized for its working set, so memory pressure rises and forces evictions above the 10.0 per second target.",
+      "fix_steps": [
+        "Check which keys dominate memory and whether their TTLs are set, using the cache's memory and key statistics.",
+        "Review the eviction policy and the maximum memory setting for the cache instance, without flushing any data.",
+        "If the working set is genuinely larger, plan a memory increase for the cache and restart or resize it during a maintenance window.",
+        "Verify the eviction rate returns below 10.0 per second and memory stays under the safe level."
+      ],
+      "rationale": "Identifying the largest keys and TTL behaviour shows whether the cache is full of data that should expire or whether it needs more capacity.",
+      "confidence": 0.5
+    },
+    {
+      "issue_id": "ISSUE-4",
+      "root_cause_hypothesis": "Probably data written to /var/lib/data by inventory-service is growing steadily, pushing disk usage slowly past the 70% warning threshold.",
+      "fix_steps": [
+        "Identify the largest directories under /var/lib/data to find which files are growing.",
+        "Check whether retention or cleanup jobs for inventory-service are running as expected, without deleting any data manually.",
+        "Take a backup and escalate to the inventory-service owner if the growth is unexpected or needs data removal.",
+        "Confirm disk usage trend is stable below 70% over the next monitoring intervals."
+      ],
+      "rationale": "Locating the growing data and checking retention shows the cause of growth, and escalation avoids unsafe deletion.",
+      "confidence": 0.6
+    },
+    {
+      "issue_id": "ISSUE-5",
+      "root_cause_hypothesis": "Probably the scheduler's heap size or garbage collector settings are too small for its allocation rate, causing occasional long GC pauses.",
+      "fix_steps": [
+        "Collect GC logs for the scheduler around 08:16 and 08:33 to see heap usage and pause causes.",
+        "Review the scheduler's JVM or runtime heap settings and compare them with observed allocation rates.",
+        "If heap is undersized, plan a heap adjustment or GC tuning change and restart the scheduler in a maintenance window.",
+        "Verify GC pauses stay below 200 ms in subsequent log entries."
+      ],
+      "rationale": "Reviewing GC logs and heap settings identifies whether memory sizing or allocation patterns cause the pauses before any change is made.",
+      "confidence": 0.4
+    },
+    {
+      "issue_id": "ISSUE-6",
+      "root_cause_hypothesis": "Most likely mobile app clients on versions 3.2.1 and 3.1.9 still hard-code the deprecated /api/v1/stock endpoint and have not been updated.",
+      "fix_steps": [
+        "Identify the users or teams that own mobile-app versions 3.2.1 and 3.1.9 and notify them of the change to /api/v2/stock.",
+        "Plan a client release that switches calls from /api/v1/stock to /api/v2/stock before the planned removal on 2027-01-31.",
+        "Monitor api-gateway logs for calls to /api/v1/stock and track the share from old client versions until it reaches zero.",
+        "Keep the v1 endpoint running until client usage has dropped, and confirm no deprecated calls remain before removal."
+      ],
+      "rationale": "Migrating clients to v2 before removal prevents breakage, and monitoring shows when the deprecated endpoint can safely be retired.",
+      "confidence": 0.8
+    }
+  ],
+  "runbook": {
+    "title": "auth-service TLS certificate expiry and inventory-service slow queries and disk growth on 2026-11-24",
+    "markdown": "# auth-service TLS certificate expiry and inventory-service slow queries and disk growth on 2026-11-24\n\nGenerated by OpsPilot from `healthy_with_warnings.log`: 6 issues (1 high, 3 medium, 2 low).\n\n**Overview:** Multiple warnings on 2026-11-24 show the TLS certificate for auth.internal.example expires on 2026-12-15 with no renewal scheduled, which is the most urgent risk. Inventory-service stock_levels queries ran slow and disk on /var/lib/data passed its 70% warning threshold, while the cache, scheduler and deprecated mobile API calls also logged warnings. This runbook addresses the highest severity issue first and then covers the medium and low items.\n\n## 1. Stabilise\n\n- [ ] ISSUE-1: Inspect the live certificate on auth.internal.example and confirm the expiry date of 2026-12-15 and the issuing authority\n- [ ] ISSUE-2: Check database load and lock activity for the 08:04 to 08:38 window to rule out contention\n- [ ] ISSUE-4: Identify the largest directories under /var/lib/data to find which files are growing\n- [ ] Do not delete any data manually; escalate to the inventory-service owner if growth needs data removal\n\n## 2. Fix root causes\n\n- [ ] ISSUE-1: Request or generate a renewed certificate before 2026-12-15 keeping the same key and subject names\n- [ ] ISSUE-1: Deploy the renewed certificate to auth-service and reload the service without disabling TLS\n- [ ] ISSUE-2: Run EXPLAIN on the stock_levels query filtered by warehouse_id to check whether an index is used\n- [ ] ISSUE-2: If no index exists on warehouse_id, test one on a replica and plan to add it in a low-traffic window\n- [ ] ISSUE-3: Check which cache keys dominate memory and whether TTLs are set, without flushing any data\n- [ ] ISSUE-3: Review the eviction policy and maximum memory setting, and plan a memory increase if the working set is larger\n- [ ] ISSUE-4: Check whether retention or cleanup jobs for inventory-service run as expected\n- [ ] ISSUE-5: Collect scheduler GC logs around 08:16 and 08:33 to see heap usage and pause causes\n- [ ] ISSUE-5: If heap is undersized, plan a heap adjustment and restart the scheduler in a maintenance window\n- [ ] ISSUE-6: Identify the owners of mobile-app versions 3.2.1 and 3.1.9 and notify them of the move to /api/v2/stock\n\n## 3. Verify\n\n- [ ] ISSUE-1: Confirm the endpoint presents the renewed certificate with the new expiry date\n- [ ] ISSUE-2: Confirm the slow query log shows no queries above 1000 ms and api-gateway retries have stopped\n- [ ] ISSUE-3: Verify the cache eviction rate is below 10.0 per second and memory stays under the safe level\n- [ ] ISSUE-4: Confirm disk usage on /var/lib/data is stable below 70% over the next monitoring intervals\n- [ ] ISSUE-5: Verify scheduler GC pauses stay below 200 ms in subsequent log entries\n\n## 4. Prevent recurrence\n\n- [ ] ISSUE-1: Schedule automated certificate renewal or a reminder 30 days before expiry\n- [ ] ISSUE-6: Plan a client release that switches from /api/v1/stock to /api/v2/stock before removal on 2027-01-31\n- [ ] ISSUE-6: Monitor api-gateway logs for /api/v1/stock calls until old client versions reach zero\n- [ ] ISSUE-6: Keep the v1 endpoint running until usage drops and confirm no deprecated calls remain before removal\n\n## Issues covered\n\n- ISSUE-1 (high): auth-service: TLS certificate for auth.internal.example expires in 21 days with no renewal scheduled\n- ISSUE-2 (medium): inventory-service: slow stock_levels queries exceeding 1000 ms threshold\n- ISSUE-3 (medium): cache: eviction rate above target while memory usage climbs to 93%\n- ISSUE-4 (medium): inventory-service: disk usage on /var/lib/data rising past warning threshold\n- ISSUE-5 (low): scheduler: GC pauses exceed 200 ms target\n- ISSUE-6 (low): api-gateway: clients still calling deprecated /api/v1/stock endpoint\n"
+  },
+  "approval": null,
+  "jira_tickets": [],
+  "slack": {
+    "dry_run": true,
+    "channel": "#ops-alerts",
+    "payload": {
+      "text": "OpsPilot: 6 issues (1 high, 3 medium, 2 low) in healthy_with_warnings.log",
+      "blocks": [
+        {
+          "type": "header",
+          "text": {
+            "type": "plain_text",
+            "text": "OpsPilot incident summary"
+          }
+        },
+        {
+          "type": "section",
+          "fields": [
+            {
+              "type": "mrkdwn",
+              "text": "*Critical*\n0",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*High*\n1",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Medium*\n3",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Low*\n2",
+              "verbatim": true
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Top fixes*\n1. *auth-service: TLS certificate for auth.internal.example expires in 21 days with no renewal scheduled* (high)\n     First step: Confirm the expiry date and issuing certificate authority by inspecting the live certificate on auth.internal.example.\n2. *inventory-service: slow stock_levels queries exceeding 1000 ms threshold* (medium)\n     First step: Run EXPLAIN on SELECT sku, quantity FROM stock_levels WHERE warehouse_id = 17 to check whether an index is used.\n3. *cache: eviction rate above target while memory usage climbs to 93%* (medium)\n     First step: Check which keys dominate memory and whether their TTLs are set, using the cache's memory and key statistics.",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*JIRA tickets*\nNo tickets were created.",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "context",
+          "elements": [
+            {
+              "type": "mrkdwn",
+              "text": "Source: healthy_with_warnings.log · 250 lines analysed",
+              "verbatim": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "Guest session: guests never post to Slack. This is the message that would have been posted."
+  },
+  "trace": [
+    {
+      "agent": "preprocessor",
+      "status": "done",
+      "input_summary": "healthy_with_warnings.log (25,262 characters)",
+      "output_summary": "250 lines read, 7 groups of repeated errors and warnings found",
+      "duration_ms": 0
+    },
+    {
+      "agent": "classifier",
+      "status": "done",
+      "input_summary": "7 error groups with sample lines",
+      "output_summary": "6 issues: 1 high, 3 medium, 2 low",
+      "duration_ms": 3586
+    },
+    {
+      "agent": "remediation",
+      "status": "done",
+      "input_summary": "6 classified issues with evidence",
+      "output_summary": "6 fixes proposed, average confidence 61%",
+      "duration_ms": 8905
+    },
+    {
+      "agent": "cookbook",
+      "status": "done",
+      "input_summary": "6 issues and 6 fixes",
+      "output_summary": "Runbook written with 23 steps",
+      "duration_ms": 5663
+    },
+    {
+      "agent": "approval",
+      "status": "skipped",
+      "input_summary": "",
+      "output_summary": "Not needed: no critical issues were found.",
+      "duration_ms": 0
+    },
+    {
+      "agent": "jira",
+      "status": "skipped",
+      "input_summary": "",
+      "output_summary": "Not needed: no critical issues were found.",
+      "duration_ms": 0
+    },
+    {
+      "agent": "notifier",
+      "status": "done",
+      "input_summary": "6 issues, 0 JIRA ticket(s)",
+      "output_summary": "Summary prepared as a dry run (nothing was sent)",
+      "duration_ms": 0
+    }
+  ],
+  "error": null
+}

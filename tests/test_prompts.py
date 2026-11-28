@@ -142,7 +142,7 @@ def test_classifier_prompt_keeps_warnings_and_failed_attacks_from_being_critical
 def test_remediation_prompt_asks_for_honest_and_safe_fixes():
     rules = one_line(REMEDIATION_SYSTEM_PROMPT)
     assert "It is a hypothesis, so word it as one" in rules
-    assert "2 to 6 concrete steps" in rules
+    assert "2 to 4 concrete steps" in rules
     assert "a number from 0.0 to 1.0" in rules
     assert "Return exactly one remediation for every issue" in rules
     assert "Never recommend a destructive or unsafe action as a fix." in rules

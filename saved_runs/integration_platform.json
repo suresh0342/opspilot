@@ -1,0 +1,1587 @@
+{
+  "run_id": "saved-integration_platform",
+  "source_name": "integration_platform.log",
+  "source_kind": "sample",
+  "role": "guest",
+  "started_at": "2026-11-28T13:39:51.462211Z",
+  "finished_at": "2026-11-28T13:40:13.777370Z",
+  "preprocess": {
+    "total_lines": 359,
+    "parsed_lines": 191,
+    "level_counts": {
+      "INFO": 75,
+      "DEBUG": 14,
+      "WARN": 29,
+      "ERROR": 73
+    },
+    "groups": [
+      {
+        "group_id": "G1",
+        "signature": "ERROR orders-sync-api HikariPool: HikariPool-<N> - Connection is not available, request timed out after <DURATION> (total=<N>, active=<N>, idle=<N>, waiting=<N>",
+        "level": "ERROR",
+        "service": "orders-sync-api",
+        "count": 14,
+        "first_seen": "2026-11-24 02:19:36,650",
+        "last_seen": "2026-11-24 03:00:24,313",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:19:36,650 [[MuleRuntime].uber.06: [orders-sync-api].persistOrdersFlow.BLOCKING @34513f83] [processor: persistOrdersFlow/processors/4; event: 4ac21c0c-8771-48f0-acc9-34e163aaef93] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30002ms (total=10, active=10, idle=0, waiting=9)",
+          "ERROR 2026-11-24 02:20:06,748 [[MuleRuntime].uber.11: [orders-sync-api].persistOrdersFlow.BLOCKING @27cfd9ee] [processor: persistOrdersFlow/processors/4; event: e985a65d-2def-4fe1-ab73-6da1c6a3ad8b] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30004ms (total=10, active=10, idle=0, waiting=8)",
+          "ERROR 2026-11-24 02:20:42,063 [[MuleRuntime].uber.10: [orders-sync-api].persistOrdersFlow.BLOCKING @7b27eff6] [processor: persistOrdersFlow/processors/4; event: 50035016-094f-495e-8ce7-406ee8c78d6d] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=13)"
+        ]
+      },
+      {
+        "group_id": "G2",
+        "signature": "ERROR billing-gateway-api HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:<N>/v2/invoices' failed: Remote host terminated the hands",
+        "level": "ERROR",
+        "service": "billing-gateway-api",
+        "count": 12,
+        "first_seen": "2026-11-24 02:21:00,023",
+        "last_seen": "2026-11-24 03:03:30,751",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:21:00,023 [[MuleRuntime].uber.10: [billing-gateway-api].postInvoiceFlow.BLOCKING @1ba9a6b5] [processor: postInvoiceFlow/processors/3; event: 7192d0d7-41b2-4b99-bcae-11a6bd21a956] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake.",
+          "ERROR 2026-11-24 02:22:30,384 [[MuleRuntime].uber.02: [billing-gateway-api].postInvoiceFlow.BLOCKING @4230d4e8] [processor: postInvoiceFlow/processors/3; event: 5741cca6-e7d8-4cb6-8693-bb1f403a290b] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake.",
+          "ERROR 2026-11-24 02:24:06,581 [[MuleRuntime].uber.11: [billing-gateway-api].postInvoiceFlow.BLOCKING @71c08716] [processor: postInvoiceFlow/processors/3; event: 8ca68024-1381-4483-a508-1794cf3d3dcd] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake.",
+          "Caused by: javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target"
+        ]
+      },
+      {
+        "group_id": "G3",
+        "signature": "ERROR orders-sync-api SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '<N>' - Algorithm negotiation fail: k",
+        "level": "ERROR",
+        "service": "orders-sync-api",
+        "count": 9,
+        "first_seen": "2026-11-24 02:12:03,737",
+        "last_seen": "2026-11-24 02:55:03,678",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:12:03,737 [[MuleRuntime].uber.11: [orders-sync-api].sftpPollFlow.CPU_LITE @764a44b4] [processor: sftpPollFlow/processors/0; event: 53aaf3b7-18c2-4ef0-83c4-b8a013ddf702] org.mule.extension.sftp.internal.connection.SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '22' - Algorithm negotiation fail: key exchange failed (server offers diffie-hellman-group1-sha1, diffie-hellman-group14-sha1; client supports curve25519-sha256, ecdh",
+          "ERROR 2026-11-24 02:13:03,815 [[MuleRuntime].uber.10: [orders-sync-api].sftpPollFlow.CPU_LITE @5f870446] [processor: sftpPollFlow/processors/0; event: 0a76f50a-b376-4549-a24e-3cd303641712] org.mule.extension.sftp.internal.connection.SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '22' - Algorithm negotiation fail: key exchange failed (server offers diffie-hellman-group1-sha1, diffie-hellman-group14-sha1; client supports curve25519-sha256, ecdh",
+          "ERROR 2026-11-24 02:14:03,979 [[MuleRuntime].uber.07: [orders-sync-api].sftpPollFlow.CPU_LITE @ebff2ec1] [processor: sftpPollFlow/processors/0; event: 1844ebd1-2a42-46e7-9ad8-e8b131f3c57c] org.mule.extension.sftp.internal.connection.SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '22' - Algorithm negotiation fail: key exchange failed (server offers diffie-hellman-group1-sha1, diffie-hellman-group14-sha1; client supports curve25519-sha256, ecdh",
+          "Caused by: com.jcraft.jsch.JSchException: Algorithm negotiation fail"
+        ]
+      },
+      {
+        "group_id": "G4",
+        "signature": "ERROR orders-sync-api OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (<N> of <N>) for flow 'sftpPollFlow'; <N> order file(s) are waiting on the ",
+        "level": "ERROR",
+        "service": "orders-sync-api",
+        "count": 9,
+        "first_seen": "2026-11-24 02:12:03,917",
+        "last_seen": "2026-11-24 02:55:03,858",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:12:03,917 [[MuleRuntime].uber.07: [orders-sync-api].sftpPollFlow.CPU_LITE @778aae87] [processor: sftpPollFlow/processors/0; event: 6e19ce13-5ac5-4cc8-83e9-db776d2b653f] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (3 of 3) for flow 'sftpPollFlow'; 3 order file(s) are waiting on the partner server",
+          "ERROR 2026-11-24 02:13:03,995 [[MuleRuntime].uber.04: [orders-sync-api].sftpPollFlow.CPU_LITE @2e67a853] [processor: sftpPollFlow/processors/0; event: bd450232-5c0c-47f4-b436-21bb686fcb68] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (3 of 3) for flow 'sftpPollFlow'; 6 order file(s) are waiting on the partner server",
+          "ERROR 2026-11-24 02:14:04,159 [[MuleRuntime].uber.09: [orders-sync-api].sftpPollFlow.CPU_LITE @cad764c4] [processor: sftpPollFlow/processors/0; event: 15b7193e-e4a7-45b9-92dd-c9ac03f26964] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (3 of 3) for flow 'sftpPollFlow'; 9 order file(s) are waiting on the partner server"
+        ]
+      },
+      {
+        "group_id": "G5",
+        "signature": "ERROR sfdc-account-loader BulkService: Record failed in batch <N>: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or <N> records: <ID>",
+        "level": "ERROR",
+        "service": "sfdc-account-loader",
+        "count": 9,
+        "first_seen": "2026-11-24 02:33:00,554",
+        "last_seen": "2026-11-24 02:36:18,368",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:33:00,554 [[MuleRuntime].uber.01: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @9f93cf9c] [processor: bulkUpsertAccountsFlow/processors/2; event: 8aa97466-38f9-4638-9a3b-72a809bd5491] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or 1 records: 001Qy00000DATS3IAR",
+          "ERROR 2026-11-24 02:33:00,594 [[MuleRuntime].uber.11: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @fb42efac] [processor: bulkUpsertAccountsFlow/processors/2; event: 5aa64015-7a82-4d0a-bbe8-0c9d5f88f5d0] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or 1 records: 001Qy00000TEFLRIAR",
+          "ERROR 2026-11-24 02:34:06,678 [[MuleRuntime].uber.09: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @c24cd92a] [processor: bulkUpsertAccountsFlow/processors/2; event: 2f11ee8c-ebbb-4073-937f-05b6bf00b8ae] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 3: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or 1 records: 001Qy00000KZKWUIAR"
+        ]
+      },
+      {
+        "group_id": "G6",
+        "signature": "ERROR orders-sync-api OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:<N>/orders : HikariP",
+        "level": "ERROR",
+        "service": "orders-sync-api",
+        "count": 7,
+        "first_seen": "2026-11-24 02:19:36,710",
+        "last_seen": "2026-11-24 02:51:12,860",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:19:36,710 [[MuleRuntime].uber.05: [orders-sync-api].persistOrdersFlow.BLOCKING @f8423599] [processor: persistOrdersFlow/processors/4; event: 4ef639bc-78b0-4bd1-8f28-30f8e2d698ac] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4420 was not persisted",
+          "ERROR 2026-11-24 02:20:42,123 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @329781d8] [processor: persistOrdersFlow/processors/4; event: 969e2721-37a5-407a-9bfc-687f2f3e04e2] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4422 was not persisted",
+          "ERROR 2026-11-24 02:22:12,472 [[MuleRuntime].uber.05: [orders-sync-api].persistOrdersFlow.BLOCKING @7c193d3c] [processor: persistOrdersFlow/processors/4; event: f4a88795-ea0c-4c14-a711-d224e32de445] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4424 was not persisted"
+        ]
+      },
+      {
+        "group_id": "G7",
+        "signature": "ERROR sfdc-account-loader BulkService: Record failed in batch <N>: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: <I",
+        "level": "ERROR",
+        "service": "sfdc-account-loader",
+        "count": 4,
+        "first_seen": "2026-11-24 02:33:00,634",
+        "last_seen": "2026-11-24 02:36:18,408",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:33:00,634 [[MuleRuntime].uber.02: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @cd606cdb] [processor: bulkUpsertAccountsFlow/processors/2; event: d27158ee-cf26-4e1f-b282-e11f1eaa75e2] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: 001Qy00000PXX7JIAR",
+          "ERROR 2026-11-24 02:34:06,758 [[MuleRuntime].uber.05: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @36983b20] [processor: bulkUpsertAccountsFlow/processors/2; event: 14eae053-9a8d-43cf-a97f-45cde92295bc] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 3: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: 001Qy0000075VAEIAR",
+          "ERROR 2026-11-24 02:35:13,048 [[MuleRuntime].uber.03: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @16f92d8e] [processor: bulkUpsertAccountsFlow/processors/2; event: dace715d-e182-4c12-b451-8a51c24a5fb0] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 4: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: 001Qy00000NZ0KMIAR"
+        ]
+      },
+      {
+        "group_id": "G8",
+        "signature": "ERROR inventory-events-api OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload <N> MB, streaming dis",
+        "level": "ERROR",
+        "service": "inventory-events-api",
+        "count": 3,
+        "first_seen": "2026-11-24 02:42:12,864",
+        "last_seen": "2026-11-24 03:05:12,142",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)",
+          "ERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)",
+          "ERROR 2026-11-24 03:05:12,142 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @d2342198] [processor: transformCatalogFlow/processors/3; event: 54d751b9-7b95-4ffb-a2cd-52d8b0fa66fe] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)"
+        ]
+      },
+      {
+        "group_id": "G9",
+        "signature": "ERROR mule-runtime WorkerMonitor: Worker <IP> ran out of memory; restarting application 'inventory-events-api' (restart count: <N>)",
+        "level": "ERROR",
+        "service": "mule-runtime",
+        "count": 3,
+        "first_seen": "2026-11-24 02:42:30,552",
+        "last_seen": "2026-11-24 03:05:30,943",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
+          "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)",
+          "ERROR 2026-11-24 03:05:30,943 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 3)"
+        ]
+      },
+      {
+        "group_id": "G10",
+        "signature": "ERROR sfdc-account-loader LoggerMessageProcessor: Reconciliation failed: row count mismatch source=<N> target=<N> missing=<N> job=<ID>",
+        "level": "ERROR",
+        "service": "sfdc-account-loader",
+        "count": 2,
+        "first_seen": "2026-11-24 02:37:24,688",
+        "last_seen": "2026-11-24 02:52:24,775",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:37:24,688 [[MuleRuntime].uber.03: [sfdc-account-loader].reconcileFlow.BLOCKING @7e60a159] [processor: reconcileFlow/processors/4; event: b88f3458-ce06-4c7c-898f-1a817cf043d7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ",
+          "ERROR 2026-11-24 02:52:24,775 [[MuleRuntime].uber.11: [sfdc-account-loader].reconcileFlow.BLOCKING @5962e66a] [processor: reconcileFlow/processors/4; event: 60c311e0-ce4f-4021-80fd-823fda7f3dac] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ"
+        ]
+      },
+      {
+        "group_id": "G11",
+        "signature": "ERROR sfdc-account-loader OnErrorPropagateHandler: APP:PARTIAL_LOAD - Salesforce load for job <ID> is incomplete: <N> of <N> Account records were not written",
+        "level": "ERROR",
+        "service": "sfdc-account-loader",
+        "count": 1,
+        "first_seen": "2026-11-24 02:37:24,708",
+        "last_seen": "2026-11-24 02:37:24,708",
+        "sample_lines": [
+          "ERROR 2026-11-24 02:37:24,708 [[MuleRuntime].uber.02: [sfdc-account-loader].reconcileFlow.BLOCKING @b548b46d] [processor: reconcileFlow/processors/5; event: 691d71a5-0bd6-4def-aa3b-ec349e3fa055] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: APP:PARTIAL_LOAD - Salesforce load for job 750Qy00000A1bCdIAJ is incomplete: 127 of 5000 Account records were not written"
+        ]
+      },
+      {
+        "group_id": "G12",
+        "signature": "WARN billing-gateway-api LoggerMessageProcessor: Invoice <N> queued for retry (attempt <N> of <N>), <N> invoice(s) pending",
+        "level": "WARN",
+        "service": "billing-gateway-api",
+        "count": 12,
+        "first_seen": "2026-11-24 02:21:00,118",
+        "last_seen": "2026-11-24 03:03:30,846",
+        "sample_lines": [
+          "WARN 2026-11-24 02:21:00,118 [[MuleRuntime].uber.07: [billing-gateway-api].postInvoiceFlow.BLOCKING @8138093c] [processor: postInvoiceFlow/processors/5; event: a5e3f4d0-3208-4155-82e4-e6be0ceabec7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Invoice 88200 queued for retry (attempt 1 of 5), 6 invoice(s) pending",
+          "WARN 2026-11-24 02:22:30,479 [[MuleRuntime].uber.09: [billing-gateway-api].postInvoiceFlow.BLOCKING @8a5d63c3] [processor: postInvoiceFlow/processors/5; event: 854af08c-f796-4e48-aa6a-7ad682007424] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Invoice 88203 queued for retry (attempt 2 of 5), 10 invoice(s) pending",
+          "WARN 2026-11-24 02:24:06,676 [[MuleRuntime].uber.10: [billing-gateway-api].postInvoiceFlow.BLOCKING @ab1e2d91] [processor: postInvoiceFlow/processors/5; event: 62ec9eae-0b8c-40f1-b491-6c21c25e175d] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Invoice 88206 queued for retry (attempt 3 of 5), 14 invoice(s) pending"
+        ]
+      },
+      {
+        "group_id": "G13",
+        "signature": "WARN inventory-events-api MemoryMonitor: Heap usage at <N>% (<N> MB of <N> MB) after full GC, pause <N> ms",
+        "level": "WARN",
+        "service": "inventory-events-api",
+        "count": 9,
+        "first_seen": "2026-11-24 02:38:00,403",
+        "last_seen": "2026-11-24 03:03:36,789",
+        "sample_lines": [
+          "WARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms",
+          "WARN 2026-11-24 02:39:18,669 [[MuleRuntime].uber.01: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @dd1a1082] [processor: transformCatalogFlow/processors/3; event: 79aa6564-b5c2-475c-b635-ddda608b60ea] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 92% (1884 MB of 2048 MB) after full GC, pause 1811 ms",
+          "WARN 2026-11-24 02:40:36,243 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @1d02d941] [processor: transformCatalogFlow/processors/3; event: db271f24-02ae-4ce5-8596-0b2e75453e66] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 96% (1966 MB of 2048 MB) after full GC, pause 1501 ms"
+        ]
+      },
+      {
+        "group_id": "G14",
+        "signature": "WARN sfdc-account-loader LoggerMessageProcessor: Bulk job <ID> batch <N> completed with failures: processed=<N> failed=<N>",
+        "level": "WARN",
+        "service": "sfdc-account-loader",
+        "count": 4,
+        "first_seen": "2026-11-24 02:33:00,514",
+        "last_seen": "2026-11-24 02:36:18,288",
+        "sample_lines": [
+          "WARN 2026-11-24 02:33:00,514 [[MuleRuntime].uber.11: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @ea6cc216] [processor: bulkUpsertAccountsFlow/processors/2; event: 0a1d3045-aee4-438e-a0f7-7d81322b9969] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Bulk job 750Qy00000A1bCdIAJ batch 2 completed with failures: processed=1000 failed=12",
+          "WARN 2026-11-24 02:34:06,638 [[MuleRuntime].uber.04: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @71c02d3e] [processor: bulkUpsertAccountsFlow/processors/2; event: 63df45ca-4211-45de-bf50-6a796ca2e0f9] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Bulk job 750Qy00000A1bCdIAJ batch 3 completed with failures: processed=1000 failed=47",
+          "WARN 2026-11-24 02:35:12,928 [[MuleRuntime].uber.02: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @528bc4f9] [processor: bulkUpsertAccountsFlow/processors/2; event: 9842bdd1-91bb-4a2b-b0e4-1c13b59309c7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Bulk job 750Qy00000A1bCdIAJ batch 4 completed with failures: processed=1000 failed=31"
+        ]
+      },
+      {
+        "group_id": "G15",
+        "signature": "WARN orders-sync-api HikariPool: HikariPool-<N> - Pool is nearly exhausted (total=<N>, active=<N>, idle=<N>, waiting=<N>)",
+        "level": "WARN",
+        "service": "orders-sync-api",
+        "count": 3,
+        "first_seen": "2026-11-24 02:17:12,853",
+        "last_seen": "2026-11-24 02:18:54,431",
+        "sample_lines": [
+          "WARN 2026-11-24 02:17:12,853 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @e37e5d8a] [processor: persistOrdersFlow/processors/4; event: a3e8f469-8a95-4f72-b531-835b76f3e181] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Pool is nearly exhausted (total=10, active=8, idle=2, waiting=0)",
+          "WARN 2026-11-24 02:18:06,024 [[MuleRuntime].uber.09: [orders-sync-api].persistOrdersFlow.BLOCKING @5caf7c5c] [processor: persistOrdersFlow/processors/4; event: 1c242d37-cd60-4afd-8299-14ebb5c83913] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Pool is nearly exhausted (total=10, active=9, idle=1, waiting=2)",
+          "WARN 2026-11-24 02:18:54,431 [[MuleRuntime].uber.07: [orders-sync-api].persistOrdersFlow.BLOCKING @ea624d07] [processor: persistOrdersFlow/processors/4; event: 29896d3c-bdc1-4576-bee7-878b256cabc5] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Pool is nearly exhausted (total=10, active=10, idle=0, waiting=5)"
+        ]
+      },
+      {
+        "group_id": "G16",
+        "signature": "WARN orders-sync-api SftpClient: SFTP handshake with sftp.partner-logistics.example:<N> took <N> ms (threshold <N> ms)",
+        "level": "WARN",
+        "service": "orders-sync-api",
+        "count": 1,
+        "first_seen": "2026-11-24 02:11:24,161",
+        "last_seen": "2026-11-24 02:11:24,161",
+        "sample_lines": [
+          "WARN 2026-11-24 02:11:24,161 [[MuleRuntime].uber.05: [orders-sync-api].sftpPollFlow.CPU_LITE @ed48d09d] [processor: sftpPollFlow/processors/0; event: 0fdba219-946c-41bc-9862-11cbac45a7a5] org.mule.extension.sftp.internal.connection.SftpClient: SFTP handshake with sftp.partner-logistics.example:22 took 8421 ms (threshold 5000 ms)"
+        ]
+      }
+    ],
+    "total_groups": 16,
+    "truncated": false,
+    "notes": []
+  },
+  "issues": [
+    {
+      "title": "orders-sync-api: database connection pool exhausted, order batches not persisted",
+      "category": "resource_exhaustion",
+      "severity": "critical",
+      "affected_service": "orders-sync-api",
+      "summary": "HikariPool-1 for the orders database runs out of connections, requests time out after 30 seconds and order batches such as 4420 to 4424 are not persisted. Pool warnings started earlier at 02:17.",
+      "group_ids": [
+        "G1",
+        "G6",
+        "G15"
+      ],
+      "id": "ISSUE-1",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:19:36,650 [[MuleRuntime].uber.06: [orders-sync-api].persistOrdersFlow.BLOCKING @34513f83] [processor: persistOrdersFlow/processors/4; event: 4ac21c0c-8771-48f0-acc9-34e163aaef93] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30002ms (total=10, active=10, idle=0, waiting=9)",
+        "ERROR 2026-11-24 02:19:36,710 [[MuleRuntime].uber.05: [orders-sync-api].persistOrdersFlow.BLOCKING @f8423599] [processor: persistOrdersFlow/processors/4; event: 4ef639bc-78b0-4bd1-8f28-30f8e2d698ac] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4420 was not persisted",
+        "WARN 2026-11-24 02:17:12,853 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @e37e5d8a] [processor: persistOrdersFlow/processors/4; event: a3e8f469-8a95-4f72-b531-835b76f3e181] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Pool is nearly exhausted (total=10, active=8, idle=2, waiting=0)",
+        "ERROR 2026-11-24 02:20:06,748 [[MuleRuntime].uber.11: [orders-sync-api].persistOrdersFlow.BLOCKING @27cfd9ee] [processor: persistOrdersFlow/processors/4; event: e985a65d-2def-4fe1-ab73-6da1c6a3ad8b] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30004ms (total=10, active=10, idle=0, waiting=8)",
+        "ERROR 2026-11-24 02:20:42,123 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @329781d8] [processor: persistOrdersFlow/processors/4; event: 969e2721-37a5-407a-9bfc-687f2f3e04e2] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4422 was not persisted"
+      ],
+      "occurrences": 24,
+      "first_seen": "2026-11-24 02:17:12,853",
+      "last_seen": "2026-11-24 03:00:24,313"
+    },
+    {
+      "title": "sfdc-account-loader: reconciliation shows 127 of 5000 account records missing",
+      "category": "data_integrity",
+      "severity": "critical",
+      "affected_service": "sfdc-account-loader",
+      "summary": "Reconciliation of job 750Qy00000A1bCdIAJ finds a row count mismatch of 5000 source against 4873 target, and the load is reported as partially loaded with 127 Account records not written.",
+      "group_ids": [
+        "G10",
+        "G11"
+      ],
+      "id": "ISSUE-2",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:37:24,688 [[MuleRuntime].uber.03: [sfdc-account-loader].reconcileFlow.BLOCKING @7e60a159] [processor: reconcileFlow/processors/4; event: b88f3458-ce06-4c7c-898f-1a817cf043d7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ",
+        "ERROR 2026-11-24 02:37:24,708 [[MuleRuntime].uber.02: [sfdc-account-loader].reconcileFlow.BLOCKING @b548b46d] [processor: reconcileFlow/processors/5; event: 691d71a5-0bd6-4def-aa3b-ec349e3fa055] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: APP:PARTIAL_LOAD - Salesforce load for job 750Qy00000A1bCdIAJ is incomplete: 127 of 5000 Account records were not written",
+        "ERROR 2026-11-24 02:52:24,775 [[MuleRuntime].uber.11: [sfdc-account-loader].reconcileFlow.BLOCKING @5962e66a] [processor: reconcileFlow/processors/4; event: 60c311e0-ce4f-4021-80fd-823fda7f3dac] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ"
+      ],
+      "occurrences": 3,
+      "first_seen": "2026-11-24 02:37:24,688",
+      "last_seen": "2026-11-24 02:52:24,775"
+    },
+    {
+      "title": "inventory-events-api: out-of-memory during catalog transform, worker restarted repeatedly",
+      "category": "resource_exhaustion",
+      "severity": "critical",
+      "affected_service": "inventory-events-api",
+      "summary": "Transforming catalog exports of about 700 MB with streaming disabled raises Java heap OutOfMemoryError. Heap usage reaches 96% with long GC pauses, and the worker has been restarted three times after running out of memory.",
+      "group_ids": [
+        "G8",
+        "G9",
+        "G13"
+      ],
+      "id": "ISSUE-3",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)",
+        "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
+        "WARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms",
+        "ERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)",
+        "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
+      ],
+      "occurrences": 15,
+      "first_seen": "2026-11-24 02:38:00,403",
+      "last_seen": "2026-11-24 03:05:30,943"
+    },
+    {
+      "title": "billing-gateway-api: TLS handshake failure with partner payment gateway, invoices queued for retry",
+      "category": "certificate",
+      "severity": "high",
+      "affected_service": "billing-gateway-api",
+      "summary": "HTTP POSTs to the partner billing gateway fail because the remote host terminated the TLS handshake and PKIX path building failed. Invoices are queued for retry, with up to 14 pending.",
+      "group_ids": [
+        "G2",
+        "G12"
+      ],
+      "id": "ISSUE-4",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:21:00,023 [[MuleRuntime].uber.10: [billing-gateway-api].postInvoiceFlow.BLOCKING @1ba9a6b5] [processor: postInvoiceFlow/processors/3; event: 7192d0d7-41b2-4b99-bcae-11a6bd21a956] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake.",
+        "WARN 2026-11-24 02:21:00,118 [[MuleRuntime].uber.07: [billing-gateway-api].postInvoiceFlow.BLOCKING @8138093c] [processor: postInvoiceFlow/processors/5; event: a5e3f4d0-3208-4155-82e4-e6be0ceabec7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Invoice 88200 queued for retry (attempt 1 of 5), 6 invoice(s) pending",
+        "ERROR 2026-11-24 02:22:30,384 [[MuleRuntime].uber.02: [billing-gateway-api].postInvoiceFlow.BLOCKING @4230d4e8] [processor: postInvoiceFlow/processors/3; event: 5741cca6-e7d8-4cb6-8693-bb1f403a290b] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake.",
+        "WARN 2026-11-24 02:22:30,479 [[MuleRuntime].uber.09: [billing-gateway-api].postInvoiceFlow.BLOCKING @8a5d63c3] [processor: postInvoiceFlow/processors/5; event: 854af08c-f796-4e48-aa6a-7ad682007424] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Invoice 88203 queued for retry (attempt 2 of 5), 10 invoice(s) pending",
+        "ERROR 2026-11-24 02:24:06,581 [[MuleRuntime].uber.11: [billing-gateway-api].postInvoiceFlow.BLOCKING @71c08716] [processor: postInvoiceFlow/processors/3; event: 8ca68024-1381-4483-a508-1794cf3d3dcd] org.mule.extension.http.internal.request.HttpRequester: HTTP POST on resource 'https://billing-gw.partner-pay.example:8443/v2/invoices' failed: Remote host terminated the handshake."
+      ],
+      "occurrences": 24,
+      "first_seen": "2026-11-24 02:21:00,023",
+      "last_seen": "2026-11-24 03:03:30,846"
+    },
+    {
+      "title": "orders-sync-api: SFTP key exchange fails with partner logistics server, order files waiting",
+      "category": "configuration",
+      "severity": "high",
+      "affected_service": "orders-sync-api",
+      "summary": "SFTP connections to sftp.partner-logistics.example fail on algorithm negotiation because the server offers only diffie-hellman-group1-sha1 and group14-sha1 while the client supports curve25519-sha256 and ecdh. Retries are exhausted and up to 9 order files are waiting. Handshakes were also slow, at 8421 ms.",
+      "group_ids": [
+        "G3",
+        "G4",
+        "G16"
+      ],
+      "id": "ISSUE-5",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:12:03,737 [[MuleRuntime].uber.11: [orders-sync-api].sftpPollFlow.CPU_LITE @764a44b4] [processor: sftpPollFlow/processors/0; event: 53aaf3b7-18c2-4ef0-83c4-b8a013ddf702] org.mule.extension.sftp.internal.connection.SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '22' - Algorithm negotiation fail: key exchange failed (server offers diffie-hellman-group1-sha1, diffie-hellman-group14-sha1; client supports curve25519-sha256, ecdh",
+        "ERROR 2026-11-24 02:12:03,917 [[MuleRuntime].uber.07: [orders-sync-api].sftpPollFlow.CPU_LITE @778aae87] [processor: sftpPollFlow/processors/0; event: 6e19ce13-5ac5-4cc8-83e9-db776d2b653f] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (3 of 3) for flow 'sftpPollFlow'; 3 order file(s) are waiting on the partner server",
+        "WARN 2026-11-24 02:11:24,161 [[MuleRuntime].uber.05: [orders-sync-api].sftpPollFlow.CPU_LITE @ed48d09d] [processor: sftpPollFlow/processors/0; event: 0fdba219-946c-41bc-9862-11cbac45a7a5] org.mule.extension.sftp.internal.connection.SftpClient: SFTP handshake with sftp.partner-logistics.example:22 took 8421 ms (threshold 5000 ms)",
+        "ERROR 2026-11-24 02:13:03,815 [[MuleRuntime].uber.10: [orders-sync-api].sftpPollFlow.CPU_LITE @5f870446] [processor: sftpPollFlow/processors/0; event: 0a76f50a-b376-4549-a24e-3cd303641712] org.mule.extension.sftp.internal.connection.SftpClient: Could not establish SFTP connection with host: 'sftp.partner-logistics.example' at port: '22' - Algorithm negotiation fail: key exchange failed (server offers diffie-hellman-group1-sha1, diffie-hellman-group14-sha1; client supports curve25519-sha256, ecdh",
+        "ERROR 2026-11-24 02:13:03,995 [[MuleRuntime].uber.04: [orders-sync-api].sftpPollFlow.CPU_LITE @2e67a853] [processor: sftpPollFlow/processors/0; event: bd450232-5c0c-47f4-b436-21bb686fcb68] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (3 of 3) for flow 'sftpPollFlow'; 6 order file(s) are waiting on the partner server"
+      ],
+      "occurrences": 19,
+      "first_seen": "2026-11-24 02:11:24,161",
+      "last_seen": "2026-11-24 02:55:03,858"
+    },
+    {
+      "title": "sfdc-account-loader: bulk upsert record failures from row locks and duplicate values",
+      "category": "data_integrity",
+      "severity": "high",
+      "affected_service": "sfdc-account-loader",
+      "summary": "Bulk upsert batches fail on records with UNABLE_TO_LOCK_ROW and DUPLICATE_VALUE errors, and batches 2 to 4 of job 750Qy00000A1bCdIAJ complete with failures.",
+      "group_ids": [
+        "G5",
+        "G7",
+        "G14"
+      ],
+      "id": "ISSUE-6",
+      "evidence_lines": [
+        "ERROR 2026-11-24 02:33:00,554 [[MuleRuntime].uber.01: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @9f93cf9c] [processor: bulkUpsertAccountsFlow/processors/2; event: 8aa97466-38f9-4638-9a3b-72a809bd5491] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or 1 records: 001Qy00000DATS3IAR",
+        "ERROR 2026-11-24 02:33:00,634 [[MuleRuntime].uber.02: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @cd606cdb] [processor: bulkUpsertAccountsFlow/processors/2; event: d27158ee-cf26-4e1f-b282-e11f1eaa75e2] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: 001Qy00000PXX7JIAR",
+        "WARN 2026-11-24 02:33:00,514 [[MuleRuntime].uber.11: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @ea6cc216] [processor: bulkUpsertAccountsFlow/processors/2; event: 0a1d3045-aee4-438e-a0f7-7d81322b9969] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Bulk job 750Qy00000A1bCdIAJ batch 2 completed with failures: processed=1000 failed=12",
+        "ERROR 2026-11-24 02:33:00,594 [[MuleRuntime].uber.11: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @fb42efac] [processor: bulkUpsertAccountsFlow/processors/2; event: 5aa64015-7a82-4d0a-bbe8-0c9d5f88f5d0] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 2: UNABLE_TO_LOCK_ROW: unable to obtain exclusive access to this record or 1 records: 001Qy00000TEFLRIAR",
+        "ERROR 2026-11-24 02:34:06,758 [[MuleRuntime].uber.05: [sfdc-account-loader].bulkUpsertAccountsFlow.BLOCKING @36983b20] [processor: bulkUpsertAccountsFlow/processors/2; event: 14eae053-9a8d-43cf-a97f-45cde92295bc] org.mule.extension.salesforce.internal.service.BulkService: Record failed in batch 3: DUPLICATE_VALUE: duplicate value found: External_Id__c duplicates value on record with id: 001Qy0000075VAEIAR"
+      ],
+      "occurrences": 17,
+      "first_seen": "2026-11-24 02:33:00,514",
+      "last_seen": "2026-11-24 02:36:18,408"
+    }
+  ],
+  "remediations": [
+    {
+      "issue_id": "ISSUE-1",
+      "root_cause_hypothesis": "Most likely the orders-sync-api persistOrdersFlow holds HikariPool-1 connections too long or the pool is undersized for the load, so all 10 connections stay active and requests wait until they time out.",
+      "fix_steps": [
+        "Check the affected pod for connections held open and long-running queries against the orders database in pg_stat_activity.",
+        "Pause or throttle the inbound order batch feed to orders-sync-api to stop further timeouts while investigating.",
+        "Review the HikariPool-1 maximum pool size and connection timeout settings for orders-sync-api and raise the pool size only if the database server has capacity.",
+        "Restart the affected pod only after taking note of the stuck connections, then confirm the pool shows idle connections and batches 4420 to 4424 are persisted."
+      ],
+      "rationale": "Identifying the held connections first shows whether the cause is a slow query or an undersized pool, and the pool and throttle changes then relieve the exhaustion.",
+      "confidence": 0.6
+    },
+    {
+      "issue_id": "ISSUE-2",
+      "root_cause_hypothesis": "Most likely the Salesforce bulk load for job 750Qy00000A1bCdIAJ silently dropped 127 Account records, probably because of the upstream row failures seen in the same job, but the evidence does not show the exact cause.",
+      "fix_steps": [
+        "Pause any downstream use of job 750Qy00000A1bCdIAJ and do not rerun the full load until the owner confirms.",
+        "Query the job's failed-record results to list the 127 missing Account records and match them against the source file.",
+        "Reload only the missing records through a fresh upsert after the batch 2 to 4 failures in ISSUE-6 are resolved.",
+        "Rerun the reconciliation for job 750Qy00000A1bCdIAJ and confirm source and target counts both show 5000."
+      ],
+      "rationale": "Isolating the missing records and reloading only them recovers the data without duplicating the 4873 already written, and the rerun confirms the fix.",
+      "confidence": 0.5
+    },
+    {
+      "issue_id": "ISSUE-3",
+      "root_cause_hypothesis": "Most likely the catalog transform loads entire exports of about 700 MB into memory because streaming is disabled, which exceeds the 2048 MB heap during the transform.",
+      "fix_steps": [
+        "Stop scheduling new catalog export transforms for inventory-events-api until the fix is in place.",
+        "Enable streaming for the transformCatalogFlow processing of catalog exports, or split large exports into smaller files.",
+        "If a heap change is needed, raise the heap size for the inventory-events-api worker only after confirming node memory capacity with the owner.",
+        "Restart the worker and confirm heap usage stays well below the limit while a large export is transformed."
+      ],
+      "rationale": "Streaming keeps the payload out of heap memory, which removes the cause of the OutOfMemoryError rather than only masking it.",
+      "confidence": 0.75
+    },
+    {
+      "issue_id": "ISSUE-4",
+      "root_cause_hypothesis": "Most likely the partner gateway at billing-gw.partner-pay.example:8443 presents a certificate or TLS configuration that the billing-gateway-api truststore does not trust, causing PKIX path building to fail.",
+      "fix_steps": [
+        "Check the certificate chain presented by billing-gw.partner-pay.example:8443 with an openssl s_client test from the affected pod.",
+        "Compare the presented chain against the truststore used by billing-gateway-api and ask the partner to confirm any certificate change.",
+        "Add the partner's intermediate or root CA to the billing-gateway-api truststore through the approved change process, never disabling verification.",
+        "Retry the queued invoices and confirm the pending count falls to zero without new handshake failures."
+      ],
+      "rationale": "Installing the correct trusted CA fixes path validation while keeping TLS verification on, and the retry confirms the handshake succeeds.",
+      "confidence": 0.65
+    },
+    {
+      "issue_id": "ISSUE-5",
+      "root_cause_hypothesis": "Most likely the partner SFTP server sftp.partner-logistics.example offers only old diffie-hellman-group1-sha1 and group14-sha1 key exchange algorithms, which the client's curve25519-sha256 and ecdh do not match.",
+      "fix_steps": [
+        "Confirm with the partner logistics owner whether they can enable curve25519-sha256 or diffie-hellman-group14-sha256 on their server.",
+        "If the partner agrees, add a matching key exchange algorithm to the orders-sync-api SFTP connector configuration and avoid enabling sha1 algorithms unless the owner approves a time-limited exception.",
+        "Restart the sftpPollFlow and confirm the handshake completes and the waiting order files are picked up.",
+        "Verify that the 9 waiting order files were transferred and that handshake time drops below the 5000 ms threshold."
+      ],
+      "rationale": "Aligning the key exchange algorithms on both ends removes the negotiation failure, and the partner-side change is the safe option because sha1 is weak.",
+      "confidence": 0.8
+    },
+    {
+      "issue_id": "ISSUE-6",
+      "root_cause_hypothesis": "Most likely the batch failures come from concurrent bulk upserts contending for the same Account rows (UNABLE_TO_LOCK_ROW) and from duplicate values in the External_Id__c field in the source data.",
+      "fix_steps": [
+        "Pause concurrent bulk upsert jobs against the same Account records to reduce row lock contention.",
+        "Export the failed records for batches 2 to 4 of job 750Qy00000A1bCdIAJ and check External_Id__c for duplicates in the source file.",
+        "Retry only the records that failed with UNABLE_TO_LOCK_ROW, and fix or deduplicate the DUPLICATE_VALUE records before resubmitting.",
+        "Confirm the batch failure counts drop to zero on the rerun of batches 2 to 4."
+      ],
+      "rationale": "Reducing lock contention and cleaning duplicate keys address the two distinct error types, and retrying only failed records avoids duplicate writes.",
+      "confidence": 0.55
+    }
+  ],
+  "runbook": {
+    "title": "Multiple critical and high failures across orders-sync-api, sfdc-account-loader, inventory-events-api and billing-gateway-api",
+    "markdown": "# Multiple critical and high failures across orders-sync-api, sfdc-account-loader, inventory-events-api and billing-gateway-api\n\nGenerated by OpsPilot from `integration_platform.log`: 6 issues (3 critical, 3 high).\n\n**Overview:** On 2026-11-24 between 02:11 and 02:54, four services failed: orders-sync-api lost database connections and SFTP partner transfers, sfdc-account-loader left 127 of 5000 Account records unwritten, inventory-events-api ran out of memory on catalog transforms, and billing-gateway-api failed TLS handshakes with a partner gateway. This runbook stabilises the services, fixes each root cause, verifies the fixes and lists follow-up work.\n\n## 1. Stabilise\n\n- [ ] ISSUE-1: Pause or throttle the inbound order batch feed to orders-sync-api while the connection pool is recovering\n- [ ] ISSUE-3: Stop scheduling new catalog export transforms for inventory-events-api until the fix is in place\n- [ ] ISSUE-2: Pause downstream use of job 750Qy00000A1bCdIAJ and do not rerun the full load until the owner confirms\n- [ ] ISSUE-1: Check pg_stat_activity on orders-db for connections held open and long-running queries from orders-sync-api\n- [ ] ISSUE-4: Confirm the 14 queued billing invoices are retained for retry and not dropped\n\n## 2. Fix root causes\n\n- [ ] ISSUE-1: Review HikariPool-1 maximum pool size and timeout for orders-sync-api and raise the size only if the database has capacity\n- [ ] ISSUE-1: Restart the affected pod after noting stuck connections, then confirm idle connections return and batches 4420 to 4424 are persisted\n- [ ] ISSUE-3: Enable streaming for transformCatalogFlow or split large catalog exports into smaller files\n- [ ] ISSUE-3: Raise the inventory-events-api heap only after the owner confirms node memory capacity\n- [ ] ISSUE-4: Check the certificate chain from billing-gw.partner-pay.example:8443 with openssl s_client from the affected pod\n- [ ] ISSUE-4: Add the partner intermediate or root CA to the billing-gateway-api truststore through the approved change process, never disabling verification\n- [ ] ISSUE-5: Confirm with the partner logistics owner whether curve25519-sha256 or diffie-hellman-group14-sha256 can be enabled on their server\n- [ ] ISSUE-5: Add the agreed key exchange algorithm to the orders-sync-api SFTP connector and avoid sha1 unless the owner approves a time-limited exception\n- [ ] ISSUE-6: Pause concurrent bulk upsert jobs against the same Account records to reduce row lock contention\n- [ ] ISSUE-6: Export failed records for batches 2 to 4 and check External_Id__c for duplicates in the source file\n- [ ] ISSUE-6: Retry only UNABLE_TO_LOCK_ROW records and deduplicate DUPLICATE_VALUE records before resubmitting\n- [ ] ISSUE-2: Query the job failed-record results to list the 127 missing Account records and match them to the source file\n- [ ] ISSUE-2: Reload only the missing records through a fresh upsert after ISSUE-6 is resolved\n\n## 3. Verify\n\n- [ ] ISSUE-1: Confirm HikariPool-1 shows idle connections and no new timeouts appear in orders-sync-api logs\n- [ ] ISSUE-3: Confirm heap usage stays well below the limit while a large catalog export is transformed\n- [ ] ISSUE-4: Retry queued invoices and confirm the pending count falls to zero with no new handshake failures\n- [ ] ISSUE-5: Confirm the SFTP handshake completes under 5000 ms and the 9 waiting order files are transferred\n- [ ] ISSUE-6: Confirm batch failure counts drop to zero on the rerun of batches 2 to 4\n- [ ] ISSUE-2: Rerun reconciliation for job 750Qy00000A1bCdIAJ and confirm source and target counts both show 5000\n\n## 4. Prevent recurrence\n\n- [ ] Add alerts for HikariPool-1 waiting threads and pool exhaustion warnings in orders-sync-api\n- [ ] Add heap usage and OutOfMemoryError alerts for inventory-events-api and load tests with the largest catalog export\n- [ ] Add certificate expiry and chain validation checks for the partner billing gateway and SFTP algorithm checks for the logistics server\n- [ ] Document the partner SFTP algorithm requirements and the billing truststore change process in the team runbook\n\n## Issues covered\n\n- ISSUE-1 (critical): orders-sync-api: database connection pool exhausted, order batches not persisted\n- ISSUE-2 (critical): sfdc-account-loader: reconciliation shows 127 of 5000 account records missing\n- ISSUE-3 (critical): inventory-events-api: out-of-memory during catalog transform, worker restarted repeatedly\n- ISSUE-4 (high): billing-gateway-api: TLS handshake failure with partner payment gateway, invoices queued for retry\n- ISSUE-5 (high): orders-sync-api: SFTP key exchange fails with partner logistics server, order files waiting\n- ISSUE-6 (high): sfdc-account-loader: bulk upsert record failures from row locks and duplicate values\n"
+  },
+  "approval": {
+    "approved_issue_ids": [
+      "ISSUE-1",
+      "ISSUE-2",
+      "ISSUE-3"
+    ],
+    "rejected_issue_ids": []
+  },
+  "jira_tickets": [
+    {
+      "issue_id": "ISSUE-1",
+      "dry_run": true,
+      "key": null,
+      "url": null,
+      "payload": {
+        "fields": {
+          "project": {
+            "key": "OPS"
+          },
+          "summary": "[CRITICAL] orders-sync-api: database connection pool exhausted, order batches not persisted",
+          "description": {
+            "version": 1,
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "HikariPool-1 for the orders database runs out of connections, requests time out after 30 seconds and order batches such as 4420 to 4424 are not persisted. Pool warnings started earlier at 02:17."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Severity: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "critical"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Category: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "resource exhaustion"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Affected service: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "orders-sync-api"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Occurrences: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "24"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "First seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 02:17:12,853"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Last seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 03:00:24,313"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evidence"
+                  }
+                ]
+              },
+              {
+                "type": "codeBlock",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ERROR 2026-11-24 02:19:36,650 [[MuleRuntime].uber.06: [orders-sync-api].persistOrdersFlow.BLOCKING @34513f83] [processor: persistOrdersFlow/processors/4; event: 4ac21c0c-8771-48f0-acc9-34e163aaef93] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30002ms (total=10, active=10, idle=0, waiting=9)\nERROR 2026-11-24 02:19:36,710 [[MuleRuntime].uber.05: [orders-sync-api].persistOrdersFlow.BLOCKING @f8423599] [processor: persistOrdersFlow/processors/4; event: 4ef639bc-78b0-4bd1-8f28-30f8e2d698ac] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4420 was not persisted\nWARN 2026-11-24 02:17:12,853 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @e37e5d8a] [processor: persistOrdersFlow/processors/4; event: a3e8f469-8a95-4f72-b531-835b76f3e181] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Pool is nearly exhausted (total=10, active=8, idle=2, waiting=0)\nERROR 2026-11-24 02:20:06,748 [[MuleRuntime].uber.11: [orders-sync-api].persistOrdersFlow.BLOCKING @27cfd9ee] [processor: persistOrdersFlow/processors/4; event: e985a65d-2def-4fe1-ab73-6da1c6a3ad8b] com.zaxxer.hikari.pool.HikariPool: HikariPool-1 - Connection is not available, request timed out after 30004ms (total=10, active=10, idle=0, waiting=8)\nERROR 2026-11-24 02:20:42,123 [[MuleRuntime].uber.02: [orders-sync-api].persistOrdersFlow.BLOCKING @329781d8] [processor: persistOrdersFlow/processors/4; event: 969e2721-37a5-407a-9bfc-687f2f3e04e2] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: DB:CONNECTIVITY - Cannot get connection for URL jdbc:postgresql://orders-db.internal.example:5432/orders : HikariPool-1 - Connection is not available; order batch 4422 was not persisted"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Root cause hypothesis"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Most likely the orders-sync-api persistOrdersFlow holds HikariPool-1 connections too long or the pool is undersized for the load, so all 10 connections stay active and requests wait until they time out. (confidence: 60%)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fix steps"
+                  }
+                ]
+              },
+              {
+                "type": "orderedList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Check the affected pod for connections held open and long-running queries against the orders database in pg_stat_activity."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Pause or throttle the inbound order batch feed to orders-sync-api to stop further timeouts while investigating."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Review the HikariPool-1 maximum pool size and connection timeout settings for orders-sync-api and raise the pool size only if the database server has capacity."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Restart the affected pod only after taking note of the stuck connections, then confirm the pool shows idle connections and batches 4420 to 4424 are persisted."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rationale"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Identifying the held connections first shows whether the cause is a slow query or an undersized pool, and the pool and throttle changes then relieve the exhaustion."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Created by OpsPilot. Review before acting.",
+                    "marks": [
+                      {
+                        "type": "em"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "issuetype": {
+            "name": "Task"
+          },
+          "labels": [
+            "opspilot",
+            "opspilot-test"
+          ],
+          "priority": {
+            "name": "Highest"
+          }
+        }
+      },
+      "note": "Guest session: guests never create JIRA tickets. This is the ticket that would have been created."
+    },
+    {
+      "issue_id": "ISSUE-2",
+      "dry_run": true,
+      "key": null,
+      "url": null,
+      "payload": {
+        "fields": {
+          "project": {
+            "key": "OPS"
+          },
+          "summary": "[CRITICAL] sfdc-account-loader: reconciliation shows 127 of 5000 account records missing",
+          "description": {
+            "version": 1,
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Reconciliation of job 750Qy00000A1bCdIAJ finds a row count mismatch of 5000 source against 4873 target, and the load is reported as partially loaded with 127 Account records not written."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Severity: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "critical"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Category: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "data integrity"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Affected service: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "sfdc-account-loader"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Occurrences: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "3"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "First seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 02:37:24,688"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Last seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 02:52:24,775"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evidence"
+                  }
+                ]
+              },
+              {
+                "type": "codeBlock",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ERROR 2026-11-24 02:37:24,688 [[MuleRuntime].uber.03: [sfdc-account-loader].reconcileFlow.BLOCKING @7e60a159] [processor: reconcileFlow/processors/4; event: b88f3458-ce06-4c7c-898f-1a817cf043d7] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ\nERROR 2026-11-24 02:37:24,708 [[MuleRuntime].uber.02: [sfdc-account-loader].reconcileFlow.BLOCKING @b548b46d] [processor: reconcileFlow/processors/5; event: 691d71a5-0bd6-4def-aa3b-ec349e3fa055] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: APP:PARTIAL_LOAD - Salesforce load for job 750Qy00000A1bCdIAJ is incomplete: 127 of 5000 Account records were not written\nERROR 2026-11-24 02:52:24,775 [[MuleRuntime].uber.11: [sfdc-account-loader].reconcileFlow.BLOCKING @5962e66a] [processor: reconcileFlow/processors/4; event: 60c311e0-ce4f-4021-80fd-823fda7f3dac] org.mule.runtime.core.internal.processor.LoggerMessageProcessor: Reconciliation failed: row count mismatch source=5000 target=4873 missing=127 job=750Qy00000A1bCdIAJ"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Root cause hypothesis"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Most likely the Salesforce bulk load for job 750Qy00000A1bCdIAJ silently dropped 127 Account records, probably because of the upstream row failures seen in the same job, but the evidence does not show the exact cause. (confidence: 50%)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fix steps"
+                  }
+                ]
+              },
+              {
+                "type": "orderedList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Pause any downstream use of job 750Qy00000A1bCdIAJ and do not rerun the full load until the owner confirms."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Query the job's failed-record results to list the 127 missing Account records and match them against the source file."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Reload only the missing records through a fresh upsert after the batch 2 to 4 failures in ISSUE-6 are resolved."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Rerun the reconciliation for job 750Qy00000A1bCdIAJ and confirm source and target counts both show 5000."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rationale"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Isolating the missing records and reloading only them recovers the data without duplicating the 4873 already written, and the rerun confirms the fix."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Created by OpsPilot. Review before acting.",
+                    "marks": [
+                      {
+                        "type": "em"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "issuetype": {
+            "name": "Task"
+          },
+          "labels": [
+            "opspilot",
+            "opspilot-test"
+          ],
+          "priority": {
+            "name": "Highest"
+          }
+        }
+      },
+      "note": "Guest session: guests never create JIRA tickets. This is the ticket that would have been created."
+    },
+    {
+      "issue_id": "ISSUE-3",
+      "dry_run": true,
+      "key": null,
+      "url": null,
+      "payload": {
+        "fields": {
+          "project": {
+            "key": "OPS"
+          },
+          "summary": "[CRITICAL] inventory-events-api: out-of-memory during catalog transform, worker restarted repeatedly",
+          "description": {
+            "version": 1,
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Transforming catalog exports of about 700 MB with streaming disabled raises Java heap OutOfMemoryError. Heap usage reaches 96% with long GC pauses, and the worker has been restarted three times after running out of memory."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Severity: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "critical"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Category: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "resource exhaustion"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Affected service: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "inventory-events-api"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Occurrences: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "15"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "First seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 02:38:00,403"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Last seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24 03:05:30,943"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evidence"
+                  }
+                ]
+              },
+              {
+                "type": "codeBlock",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)\nERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)\nWARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms\nERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)\nERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Root cause hypothesis"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Most likely the catalog transform loads entire exports of about 700 MB into memory because streaming is disabled, which exceeds the 2048 MB heap during the transform. (confidence: 75%)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fix steps"
+                  }
+                ]
+              },
+              {
+                "type": "orderedList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Stop scheduling new catalog export transforms for inventory-events-api until the fix is in place."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Enable streaming for the transformCatalogFlow processing of catalog exports, or split large exports into smaller files."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "If a heap change is needed, raise the heap size for the inventory-events-api worker only after confirming node memory capacity with the owner."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Restart the worker and confirm heap usage stays well below the limit while a large export is transformed."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rationale"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Streaming keeps the payload out of heap memory, which removes the cause of the OutOfMemoryError rather than only masking it."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Created by OpsPilot. Review before acting.",
+                    "marks": [
+                      {
+                        "type": "em"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "issuetype": {
+            "name": "Task"
+          },
+          "labels": [
+            "opspilot",
+            "opspilot-test"
+          ],
+          "priority": {
+            "name": "Highest"
+          }
+        }
+      },
+      "note": "Guest session: guests never create JIRA tickets. This is the ticket that would have been created."
+    }
+  ],
+  "slack": {
+    "dry_run": true,
+    "channel": "#ops-alerts",
+    "payload": {
+      "text": "OpsPilot: 6 issues (3 critical, 3 high) in integration_platform.log",
+      "blocks": [
+        {
+          "type": "header",
+          "text": {
+            "type": "plain_text",
+            "text": "OpsPilot incident summary"
+          }
+        },
+        {
+          "type": "section",
+          "fields": [
+            {
+              "type": "mrkdwn",
+              "text": "*Critical*\n3",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*High*\n3",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Medium*\n0",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Low*\n0",
+              "verbatim": true
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Top fixes*\n1. *orders-sync-api: database connection pool exhausted, order batches not persisted* (critical)\n     First step: Check the affected pod for connections held open and long-running queries against the orders database in pg_stat_activity.\n2. *sfdc-account-loader: reconciliation shows 127 of 5000 account records missing* (critical)\n     First step: Pause any downstream use of job 750Qy00000A1bCdIAJ and do not rerun the full load until the owner confirms.\n3. *inventory-events-api: out-of-memory during catalog transform, worker restarted repeatedly* (critical)\n     First step: Stop scheduling new catalog export transforms for inventory-events-api until the fix is in place.",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*JIRA tickets*\n• orders-sync-api: database connection pool exhausted, order batches not persisted: not created (dry run)\n• sfdc-account-loader: reconciliation shows 127 of 5000 account records missing: not created (dry run)\n• inventory-events-api: out-of-memory during catalog transform, worker restarted repeatedly: not created (dry run)",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "context",
+          "elements": [
+            {
+              "type": "mrkdwn",
+              "text": "Source: integration_platform.log · 359 lines analysed",
+              "verbatim": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "Guest session: guests never post to Slack. This is the message that would have been posted."
+  },
+  "trace": [
+    {
+      "agent": "preprocessor",
+      "status": "done",
+      "input_summary": "integration_platform.log (80,634 characters)",
+      "output_summary": "359 lines read, 16 groups of repeated errors and warnings found",
+      "duration_ms": 1
+    },
+    {
+      "agent": "classifier",
+      "status": "done",
+      "input_summary": "16 error groups with sample lines",
+      "output_summary": "6 issues: 3 critical, 3 high",
+      "duration_ms": 4683
+    },
+    {
+      "agent": "remediation",
+      "status": "done",
+      "input_summary": "6 classified issues with evidence",
+      "output_summary": "6 fixes proposed, average confidence 64%",
+      "duration_ms": 9619
+    },
+    {
+      "agent": "cookbook",
+      "status": "done",
+      "input_summary": "6 issues and 6 fixes",
+      "output_summary": "Runbook written with 28 steps",
+      "duration_ms": 7999
+    },
+    {
+      "agent": "approval",
+      "status": "done",
+      "input_summary": "3 critical issue(s) need a decision",
+      "output_summary": "3 approved, 0 rejected",
+      "duration_ms": 0
+    },
+    {
+      "agent": "jira",
+      "status": "done",
+      "input_summary": "3 approved critical issue(s)",
+      "output_summary": "3 ticket(s) prepared as a dry run (nothing was sent)",
+      "duration_ms": 0
+    },
+    {
+      "agent": "notifier",
+      "status": "done",
+      "input_summary": "6 issues, 3 JIRA ticket(s)",
+      "output_summary": "Summary prepared as a dry run (nothing was sent)",
+      "duration_ms": 0
+    }
+  ],
+  "error": null
+}

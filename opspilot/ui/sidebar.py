@@ -5,8 +5,15 @@ import streamlit as st
 from opspilot import auth
 from opspilot.errors import UploadError
 from opspilot.models import Role
-from opspilot.samples import SAMPLES, Sample, load_sample_text
-from opspilot.ui.analysis import LogSource, live_run_block_reason, start_live_run
+from opspilot.samples import SAMPLES, get_sample
+from opspilot.ui.analysis import (
+    LogSource,
+    is_run_in_progress,
+    live_run_block_reason,
+    sample_source,
+    start_live_run,
+    start_replay,
+)
 from opspilot.ui.session import (
     PAGE_ANALYSE,
     PAGE_HISTORY,
@@ -62,9 +69,15 @@ def _pick_source(role: Role) -> LogSource | None:
         "Log source", [SOURCE_SAMPLE, SOURCE_UPLOAD], horizontal=True, label_visibility="collapsed"
     )
     if mode == SOURCE_SAMPLE:
-        sample: Sample = st.selectbox("Sample log", SAMPLES, format_func=lambda item: item.title)
+        # The options are the sample keys (plain text); the titles are only for display.
+        key = st.selectbox(
+            "Sample log",
+            [item.key for item in SAMPLES],
+            format_func=lambda sample_key: get_sample(sample_key).title,
+        )
+        sample = get_sample(key)
         st.caption(sample.description)
-        return LogSource(name=sample.filename, text=load_sample_text(sample), kind="sample")
+        return sample_source(sample)
 
     megabytes = max_upload_bytes(role) // (1024 * 1024)
     uploaded = st.file_uploader(
@@ -99,6 +112,19 @@ def _render_run_controls(role: Role) -> None:
         st.error(error)
     if reason is not None:
         st.caption(reason)
+    # A replay needs no LLM call and is not counted against the guest limit.
+    is_sample = source is not None and source.sample is not None
+    if is_sample and st.button(
+        "Replay saved run",
+        icon=":material/replay:",
+        width="stretch",
+        disabled=is_run_in_progress(),
+        help="Shows a recorded analysis of this sample. No AI call, no quota used.",
+    ):
+        error = start_replay(source.sample)
+        if error is None:
+            st.rerun()
+        st.error(error)
 
 
 def render_sidebar() -> None:

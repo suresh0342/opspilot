@@ -1,0 +1,23 @@
+# Never send secrets or local-only files to the Docker build.
+.env
+.env.*
+env
+*.local.txt
+.streamlit/secrets.toml
+
+# Not needed inside the image.
+.git
+.github
+.venv
+venv
+tests
+scripts
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+*.md
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store

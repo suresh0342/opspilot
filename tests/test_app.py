@@ -16,12 +16,15 @@ from streamlit.testing.v1 import AppTest
 from opspilot import auth
 from opspilot.config import PROJECT_ROOT
 from opspilot.models import Role
+from opspilot.samples import SAMPLES
 from opspilot.storage.db import get_engine
 from opspilot.storage.migrate import run_migrations
 from opspilot.storage.schema import AuditLogRow, IncidentRow
+from opspilot.ui import analysis as analysis_module
 from opspilot.ui import session as session_module
 from opspilot.ui.session import PAGE_HISTORY
 from tests.factories import FAKE_ENV, make_settings
+from tests.fakes import FakeLLM
 from tests.test_pipeline import scripted_llm
 
 APP_FILE = str(PROJECT_ROOT / "app.py")
@@ -254,13 +257,15 @@ def test_guest_limit_is_enforced_inside_the_start_function_itself(app):
         import streamlit as st
 
         from opspilot import auth
+        from opspilot.samples import SAMPLES
         from opspilot.ui import analysis, session
 
         guest = session.auth_session()
         auth.continue_as_guest(guest)
         guest.live_runs_used = auth.GUEST_MAX_LIVE_RUNS
         # No button involved: the function is called directly.
-        st.session_state["outcome"] = analysis.start_live_run(analysis.first_sample_source())
+        source = analysis.sample_source(SAMPLES[0])
+        st.session_state["outcome"] = analysis.start_live_run(source)
 
     script_run = AppTest.from_function(script, default_timeout=30).run()
     assert not script_run.exception
@@ -279,6 +284,56 @@ def test_sign_out_returns_to_the_landing_screen_and_forgets_the_run(app):
     # The guest quota survives signing out and in again.
     enter_as_guest(app)
     assert app.session_state["auth"].live_runs_used == 1
+
+
+# --- replay of a saved run ----------------------------------------------------------------
+
+
+def test_replay_shows_a_saved_run_without_llm_calls_or_quota(monkeypatch, settings):
+    monkeypatch.setattr(analysis_module, "REPLAY_STEP_SECONDS", 0)
+    app = start_app(monkeypatch, settings)
+    # Any LLM call would fail: this fake has no answers at all.
+    monkeypatch.setattr(session_module, "OpenRouterLLM", lambda settings: FakeLLM())
+    clear_caches()
+    app = AppTest.from_file(APP_FILE, default_timeout=30).run()
+    enter_as_guest(app)
+    app.button(key="quick_start_replay").click().run()
+
+    assert not app.exception
+    run = app.session_state["current_run"]
+    assert run.is_replay
+    assert run.result is not None
+    assert len(run.result.issues) >= 3
+    assert app.session_state["auth"].live_runs_used == 0  # replays are free
+    text = page_text(app)
+    assert "Replay of a saved run" in text
+    assert "replay" in text  # the badge next to the file name
+    assert "3 of 3 live analyses left" in text
+    assert stored(settings, IncidentRow) == []  # nothing is stored
+    clear_caches()
+
+
+def test_replay_is_still_possible_when_the_guest_quota_is_used_up(monkeypatch, app):
+    monkeypatch.setattr(analysis_module, "REPLAY_STEP_SECONDS", 0)
+    enter_as_guest(app)
+    app.session_state["auth"].live_runs_used = auth.GUEST_MAX_LIVE_RUNS
+    app.run()
+    assert app.button(key="quick_start_run").disabled
+    app.button(key="quick_start_replay").click().run()
+    assert not app.exception
+    assert app.session_state["current_run"].result is not None
+
+
+def test_every_sample_can_be_replayed_from_the_side_panel(monkeypatch, app):
+    monkeypatch.setattr(analysis_module, "REPLAY_STEP_SECONDS", 0)
+    enter_as_guest(app)
+    for index, sample in enumerate(SAMPLES):
+        app.selectbox[0].select_index(index).run()
+        button(app, "Replay saved run").click().run()
+        assert not app.exception
+        result = app.session_state["current_run"].result
+        assert result is not None, sample.key
+        assert result.source_name == sample.filename
 
 
 # --- an operator run: real (mocked) calls, audit log and history ------------------------

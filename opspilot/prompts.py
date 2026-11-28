@@ -91,15 +91,15 @@ they must be concrete, in the right order and safe.
 
 WHAT TO WRITE FOR EACH ISSUE
 - issue_id: the id of the issue, copied exactly from the data.
-- root_cause_hypothesis: the single most likely root cause, in one or two sentences. It is a
+- root_cause_hypothesis: the single most likely root cause, in one sentence. It is a
   hypothesis, so word it as one ("Most likely ...", "Probably ...") and base it on the
   evidence lines. If the evidence does not point to a cause, say so and name what to check.
-- fix_steps: 2 to 6 concrete steps in the order they should be done. Each step is one action
-  the engineer can carry out, with the command, setting or file where that helps. Example of
-  the level of detail: "Raise max_connections in postgresql.conf from 100 to 200 and reload
-  PostgreSQL". Begin with what stops the damage or confirms the cause, then the fix, and end
-  with a check that the fix worked.
-- rationale: one or two sentences on why these steps address the root cause.
+- fix_steps: 2 to 4 concrete steps in the order they should be done. Each step is one action
+  the engineer can carry out, in one short sentence of at most 25 words, with the command,
+  setting or file where that helps. Example of the level of detail: "Raise max_connections in
+  postgresql.conf from 100 to 200 and reload PostgreSQL". Begin with what stops the damage or
+  confirms the cause, then the fix, and end with a check that the fix worked.
+- rationale: one sentence on why these steps address the root cause.
 - confidence: a number from 0.0 to 1.0 for how sure you are of the root cause. Be honest. Use
   0.8 or more only when the evidence lines clearly show the cause, about 0.5 when it is the
   most plausible of several explanations, and 0.3 or less when the evidence is thin.
@@ -137,8 +137,8 @@ WHAT TO WRITE
   Leave out a section that would have no steps.
 
 HOW TO WRITE THE STEPS
-- One action per step, written as a short instruction, for example "Restart the orders-api
-  deployment and wait until all pods are ready".
+- One action per step, written as a short instruction of at most 25 words, for example
+  "Restart the orders-api deployment and wait until all pods are ready".
 - In every section, deal with the most severe issues first.
 - Build the steps from the proposed remediations and merge steps that repeat each other. Name
   the issue ID in a step when that helps the reader, for example "ISSUE-2: renew the
@@ -148,7 +148,7 @@ HOW TO WRITE THE STEPS
   before the step that applies the fix.
 - Do not add destructive or unsafe actions, such as deleting data, disabling security controls
   or turning off TLS verification.
-- Keep the runbook short enough to use during an incident: at most 6 sections and at most 8
+- Keep the runbook short enough to use during an incident: at most 5 sections and at most 5
   steps in a section.
 
 FORMAT

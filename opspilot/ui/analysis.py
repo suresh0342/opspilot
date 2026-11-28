@@ -10,6 +10,7 @@ A run moves through three states: running (the trace updates live), waiting
 for approval (only when critical issues were found) and finished.
 """
 
+import time
 from dataclasses import dataclass
 
 import streamlit as st
@@ -19,8 +20,9 @@ from opspilot import auth
 from opspilot.logging_setup import get_logger, log_event
 from opspilot.models import AgentStatus, Role, RunResult
 from opspilot.pipeline import RunStatus, new_run_id
+from opspilot.replay import load_saved_run
 from opspilot.safety import escape_html
-from opspilot.samples import SAMPLES, load_sample_text
+from opspilot.samples import SAMPLES, Sample, load_sample_text
 from opspilot.ui.approval import render_approval_panel
 from opspilot.ui.landing import render_try_it_panel
 from opspilot.ui.results import metrics_html, render_result_tabs
@@ -41,6 +43,10 @@ logger = get_logger(__name__)
 
 LLM_NOT_CONFIGURED = "Live analysis is not configured on this server."
 RUN_IN_PROGRESS = "An analysis is already running. Please wait for it to finish."
+NO_SAVED_RUN = "No saved run is available for this sample."
+REPLAY_NOTE = "Replay of a saved run: no AI call was made and nothing was sent or stored."
+# How long each step is shown as "running" during a replay.
+REPLAY_STEP_SECONDS = 0.35
 
 
 @dataclass(frozen=True)
@@ -50,6 +56,7 @@ class LogSource:
     name: str
     text: str
     kind: str  # "sample" or "upload"
+    sample: Sample | None = None  # set for bundled samples (they can be replayed)
 
 
 def is_run_in_progress() -> bool:
@@ -105,10 +112,50 @@ def start_live_run(source: LogSource) -> str | None:
     return None
 
 
-def first_sample_source() -> LogSource:
-    """Return the first bundled sample as a log source (used by the quick-start button)."""
-    sample = SAMPLES[0]
-    return LogSource(name=sample.filename, text=load_sample_text(sample), kind="sample")
+def sample_source(sample: Sample) -> LogSource:
+    """Return a bundled sample as a log source."""
+    return LogSource(
+        name=sample.filename, text=load_sample_text(sample), kind="sample", sample=sample
+    )
+
+
+def start_replay(sample: Sample) -> str | None:
+    """Show the saved run of a sample. No LLM call is made and no quota is used.
+
+    Returns:
+        None when the replay started, otherwise a friendly message saying why not.
+    """
+    if is_run_in_progress():
+        return RUN_IN_PROGRESS
+    saved = load_saved_run(sample)
+    if saved is None:
+        return NO_SAVED_RUN
+    log_event(logger, "replay_started", sample=sample.key)
+    set_current_run(
+        CurrentRun(
+            run_id=saved.run_id, source_name=sample.filename, is_replay=True, replay_source=saved
+        )
+    )
+    return None
+
+
+def _play_replay(run: CurrentRun, trace_slot: DeltaGenerator) -> None:
+    """Show a recorded run step by step. Nothing is computed, sent or stored."""
+    saved = run.replay_source
+    for row in saved.trace:
+        if row.status is AgentStatus.DONE:
+            # Show the step as "running" for a moment, like in a live run.
+            running = row.model_copy(
+                update={"status": AgentStatus.RUNNING, "output_summary": "", "duration_ms": 0}
+            )
+            run.rows[row.agent] = running
+            trace_slot.html(trace_html(run.rows))
+            time.sleep(REPLAY_STEP_SECONDS)
+        run.rows[row.agent] = row
+        trace_slot.html(trace_html(run.rows))
+    run.result = saved
+    run.history_note = REPLAY_NOTE
+    st.rerun()
 
 
 def save_to_history(result: RunResult) -> str:
@@ -163,14 +210,25 @@ def _render_welcome(intro_slot: DeltaGenerator) -> None:
     with intro_slot.container():
         render_try_it_panel()
         reason = live_run_block_reason()
-        if st.button(
+        run_column, replay_column = st.columns(2)
+        run_clicked = run_column.button(
             "Run the first sample now",
             type="primary",
             icon=":material/play_arrow:",
             disabled=reason is not None,
             key="quick_start_run",
-        ):
-            error = start_live_run(first_sample_source())
+            width="stretch",
+        )
+        replay_clicked = replay_column.button(
+            "Replay a saved run (instant)",
+            icon=":material/replay:",
+            key="quick_start_replay",
+            width="stretch",
+            help="Shows a recorded analysis of the first sample. No AI call, no quota used.",
+        )
+        if run_clicked or replay_clicked:
+            first = SAMPLES[0]
+            error = start_live_run(sample_source(first)) if run_clicked else start_replay(first)
             if error is None:
                 st.rerun()
             st.error(error)
@@ -229,4 +287,7 @@ def render_analysis_page() -> None:
     # Running: clear what an earlier view left in these slots, then run the pipeline.
     intro_slot.empty()
     below_slot.empty()
-    _drive_run(run, metrics_slot, trace_slot)  # ends by re-running the script
+    if run.is_replay:
+        _play_replay(run, trace_slot)  # ends by re-running the script
+    else:
+        _drive_run(run, metrics_slot, trace_slot)  # ends by re-running the script

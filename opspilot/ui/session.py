@@ -40,6 +40,8 @@ class CurrentRun:
     # on, and what the run has produced so far.
     pending_issue_ids: list[str] = field(default_factory=list)
     preview: RunResult | None = None
+    # For a replay: the recorded run that is being shown step by step.
+    replay_source: RunResult | None = None
     # Set when the run has finished.
     result: RunResult | None = None
     # A short note about saving the run to the history (shown under the results).

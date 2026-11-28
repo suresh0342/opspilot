@@ -30,6 +30,15 @@ REQUEST_TIMEOUT_SECONDS = 45.0
 # The OpenAI client retries a failed request once, with exponential backoff.
 MAX_RETRIES = 1
 MAX_OUTPUT_TOKENS = 4096
+# Extra request fields understood by OpenRouter.
+OPENROUTER_OPTIONS = {
+    # Route only to providers that support everything we send, in particular
+    # strict JSON-schema output.
+    "provider": {"require_parameters": True},
+    # Both models "think" before answering by default. A low effort keeps each
+    # agent fast (about half the time in our measurements) with similar results.
+    "reasoning": {"effort": "low"},
+}
 # What a field name of our own schemas looks like. Anything else in an error
 # location could be text invented by the model and is not repeated.
 _FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
@@ -81,9 +90,7 @@ class OpenRouterLLM:
             max_tokens=MAX_OUTPUT_TOKENS,
             # Use the classic Chat Completions API, the one OpenRouter is compatible with.
             use_responses_api=False,
-            # Ask OpenRouter to route only to providers that support everything we
-            # send, in particular strict JSON-schema output.
-            extra_body={"provider": {"require_parameters": True}},
+            extra_body=OPENROUTER_OPTIONS,
         )
 
     def generate[T: BaseModel](self, *, system: str, user: str, schema: type[T]) -> T:

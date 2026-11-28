@@ -1,0 +1,1259 @@
+{
+  "run_id": "saved-kubernetes_nginx",
+  "source_name": "kubernetes_nginx.log",
+  "source_kind": "sample",
+  "role": "guest",
+  "started_at": "2026-11-28T13:40:13.781750Z",
+  "finished_at": "2026-11-28T13:40:30.119870Z",
+  "preprocess": {
+    "total_lines": 386,
+    "parsed_lines": 386,
+    "level_counts": {
+      "INFO": 177,
+      "ERROR": 164,
+      "WARN": 37,
+      "FATAL": 8
+    },
+    "groups": [
+      {
+        "group_id": "G1",
+        "signature": "FATAL checkout startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:<N>: dial tcp <IP>: connect: connection refused",
+        "level": "FATAL",
+        "service": "checkout",
+        "count": 8,
+        "first_seen": "2026-11-24T09:12:28.514Z",
+        "last_seen": "2026-11-24T09:31:15.763Z",
+        "sample_lines": [
+          "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
+          "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
+          "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+        ]
+      },
+      {
+        "group_id": "G2",
+        "signature": "ERROR nginx POST /api/checkout returned HTTP <N> (Bad Gateway)",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 59,
+        "first_seen": "24/Nov/2026:09:12:36 +0000",
+        "last_seen": "24/Nov/2026:09:39:18 +0000",
+        "sample_lines": [
+          "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19",
+          "10.42.1.29 - - [24/Nov/2026:09:12:51 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 654 0.002 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.002 502 43b363932850210d",
+          "10.42.1.35 - - [24/Nov/2026:09:13:20 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 939 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 651dbf7cc453a503"
+        ]
+      },
+      {
+        "group_id": "G3",
+        "signature": "ERROR nginx GET /api/checkout/status returned HTTP <N> (Bad Gateway)",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 51,
+        "first_seen": "24/Nov/2026:09:13:06 +0000",
+        "last_seen": "24/Nov/2026:09:39:04 +0000",
+        "sample_lines": [
+          "10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0",
+          "10.42.2.18 - - [24/Nov/2026:09:13:50 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 930 0.004 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.004 502 b6122959ba65652b",
+          "10.42.2.213 - - [24/Nov/2026:09:14:49 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 871 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 d9f3744ba50c02b5"
+        ]
+      },
+      {
+        "group_id": "G4",
+        "signature": "ERROR nginx connect() failed (<N>: Connection refused) while connecting to upstream, client: <IP>, server: shop.example, request: \"POST /api/checkout HTTP/<N>\",",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 17,
+        "first_seen": "2026/11/24 09:12:36",
+        "last_seen": "2026/11/24 09:38:05",
+        "sample_lines": [
+          "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:13:35 [error] 31#31: *57177 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.3.234, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:14:34 [error] 31#31: *86723 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.216, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\""
+        ]
+      },
+      {
+        "group_id": "G5",
+        "signature": "ERROR nginx connect() failed (<N>: Connection refused) while connecting to upstream, client: <IP>, server: shop.example, request: \"GET /api/checkout/status HTTP",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 11,
+        "first_seen": "2026/11/24 09:15:33",
+        "last_seen": "2026/11/24 09:39:04",
+        "sample_lines": [
+          "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:23:23 [error] 31#31: *66758 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.1.249, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:26:19 [error] 31#31: *83417 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.3.178, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\""
+        ]
+      },
+      {
+        "group_id": "G6",
+        "signature": "ERROR kubelet \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off <DURATION> restarting failed co",
+        "level": "ERROR",
+        "service": "kubelet",
+        "count": 8,
+        "first_seen": "2026-11-24T09:12:30Z",
+        "last_seen": "2026-11-24T09:31:18Z",
+        "sample_lines": [
+          "2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\"",
+          "2026-11-24T09:13:06Z kubelet[2231]: E1124 09:13:06.784000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 20s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\"",
+          "2026-11-24T09:14:00Z kubelet[2231]: E1124 09:14:00.151000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 40s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
+        ]
+      },
+      {
+        "group_id": "G7",
+        "signature": "ERROR nginx no live upstreams while connecting to upstream, client: <IP>, server: shop.example, request: \"POST /api/checkout HTTP/<N>\", upstream: \"http://shop-c",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 8,
+        "first_seen": "2026/11/24 09:16:02",
+        "last_seen": "2026/11/24 09:38:05",
+        "sample_lines": [
+          "2026/11/24 09:16:02 [error] 31#31: *56889 no live upstreams while connecting to upstream, client: 10.42.4.71, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:20:27 [error] 31#31: *78702 no live upstreams while connecting to upstream, client: 10.42.3.136, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:22:39 [error] 31#31: *84476 no live upstreams while connecting to upstream, client: 10.42.3.164, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\""
+        ]
+      },
+      {
+        "group_id": "G8",
+        "signature": "ERROR kubelet \"Image garbage collection failed multiple times in a row\" err=\"Failed to garbage collect required amount of images. Attempted to free <N> bytes, b",
+        "level": "ERROR",
+        "service": "kubelet",
+        "count": 6,
+        "first_seen": "2026-11-24T09:07:12Z",
+        "last_seen": "2026-11-24T09:35:06Z",
+        "sample_lines": [
+          "2026-11-24T09:07:12Z kubelet[2231]: E1124 09:07:12.087000 2231 kubelet.go:1476] \"Image garbage collection failed multiple times in a row\" err=\"Failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes eligible to free.\"",
+          "2026-11-24T09:09:24Z kubelet[2231]: E1124 09:09:24.446000 2231 kubelet.go:1476] \"Image garbage collection failed multiple times in a row\" err=\"Failed to garbage collect required amount of images. Attempted to free 4831838208 bytes, but only found 0 bytes eligible to free.\"",
+          "2026-11-24T09:11:36Z kubelet[2231]: E1124 09:11:36.025000 2231 kubelet.go:1476] \"Image garbage collection failed multiple times in a row\" err=\"Failed to garbage collect required amount of images. Attempted to free 5368709120 bytes, but only found 0 bytes eligible to free.\""
+        ]
+      },
+      {
+        "group_id": "G9",
+        "signature": "ERROR nginx no live upstreams while connecting to upstream, client: <IP>, server: shop.example, request: \"GET /api/checkout/status HTTP/<N>\", upstream: \"http://",
+        "level": "ERROR",
+        "service": "nginx",
+        "count": 4,
+        "first_seen": "2026/11/24 09:13:50",
+        "last_seen": "2026/11/24 09:33:40",
+        "sample_lines": [
+          "2026/11/24 09:13:50 [error] 31#31: *74772 no live upstreams while connecting to upstream, client: 10.42.1.28, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:18:14 [error] 31#31: *84747 no live upstreams while connecting to upstream, client: 10.42.1.65, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:29:15 [error] 31#31: *82668 no live upstreams while connecting to upstream, client: 10.42.1.62, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\""
+        ]
+      },
+      {
+        "group_id": "G10",
+        "signature": "WARN pod/checkout BackOff: Back-off restarting failed container checkout in pod checkout-<POD>_shop(<ID>)",
+        "level": "WARN",
+        "service": "pod/checkout",
+        "count": 8,
+        "first_seen": "2026-11-24T09:12:29Z",
+        "last_seen": "2026-11-24T09:31:17Z",
+        "sample_lines": [
+          "2026-11-24T09:12:29Z Warning BackOff pod/checkout-7d9f8b6c5-x2kqp Back-off restarting failed container checkout in pod checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)",
+          "2026-11-24T09:13:05Z Warning BackOff pod/checkout-7d9f8b6c5-x2kqp Back-off restarting failed container checkout in pod checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)",
+          "2026-11-24T09:13:59Z Warning BackOff pod/checkout-7d9f8b6c5-x2kqp Back-off restarting failed container checkout in pod checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)"
+        ]
+      },
+      {
+        "group_id": "G11",
+        "signature": "WARN node/worker-3 FreeDiskSpaceFailed: Failed to garbage collect required amount of images. Attempted to free <N> bytes, but only found <N> bytes eligible to f",
+        "level": "WARN",
+        "service": "node/worker-3",
+        "count": 6,
+        "first_seen": "2026-11-24T09:07:13Z",
+        "last_seen": "2026-11-24T09:35:07Z",
+        "sample_lines": [
+          "2026-11-24T09:07:13Z Warning FreeDiskSpaceFailed node/worker-3 Failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes eligible to free.",
+          "2026-11-24T09:09:25Z Warning FreeDiskSpaceFailed node/worker-3 Failed to garbage collect required amount of images. Attempted to free 4831838208 bytes, but only found 0 bytes eligible to free.",
+          "2026-11-24T09:11:37Z Warning FreeDiskSpaceFailed node/worker-3 Failed to garbage collect required amount of images. Attempted to free 5368709120 bytes, but only found 0 bytes eligible to free."
+        ]
+      },
+      {
+        "group_id": "G12",
+        "signature": "WARN kubelet \"Eviction manager: attempting to reclaim\" resourceName=\"ephemeral-storage\"",
+        "level": "WARN",
+        "service": "kubelet",
+        "count": 6,
+        "first_seen": "2026-11-24T09:10:06Z",
+        "last_seen": "2026-11-24T09:36:42Z",
+        "sample_lines": [
+          "2026-11-24T09:10:06Z kubelet[2231]: W1124 09:10:06.459000 2231 eviction_manager.go:367] \"Eviction manager: attempting to reclaim\" resourceName=\"ephemeral-storage\"",
+          "2026-11-24T09:11:12Z kubelet[2231]: W1124 09:11:12.636000 2231 eviction_manager.go:367] \"Eviction manager: attempting to reclaim\" resourceName=\"ephemeral-storage\"",
+          "2026-11-24T09:14:24Z kubelet[2231]: W1124 09:14:24.605000 2231 eviction_manager.go:367] \"Eviction manager: attempting to reclaim\" resourceName=\"ephemeral-storage\""
+        ]
+      },
+      {
+        "group_id": "G13",
+        "signature": "WARN node/worker-3 EvictionThresholdMet: Attempting to reclaim ephemeral-storage",
+        "level": "WARN",
+        "service": "node/worker-3",
+        "count": 6,
+        "first_seen": "2026-11-24T09:10:08Z",
+        "last_seen": "2026-11-24T09:36:44Z",
+        "sample_lines": [
+          "2026-11-24T09:10:08Z Warning EvictionThresholdMet node/worker-3 Attempting to reclaim ephemeral-storage",
+          "2026-11-24T09:11:14Z Warning EvictionThresholdMet node/worker-3 Attempting to reclaim ephemeral-storage",
+          "2026-11-24T09:14:26Z Warning EvictionThresholdMet node/worker-3 Attempting to reclaim ephemeral-storage"
+        ]
+      },
+      {
+        "group_id": "G14",
+        "signature": "WARN pod/redis-master-0 FailedScheduling: <N>/<N> nodes are available: <N> node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, <N> node(s) didn'",
+        "level": "WARN",
+        "service": "pod/redis-master-0",
+        "count": 3,
+        "first_seen": "2026-11-24T09:11:00Z",
+        "last_seen": "2026-11-24T09:20:36Z",
+        "sample_lines": [
+          "2026-11-24T09:11:00Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available.",
+          "2026-11-24T09:15:12Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available.",
+          "2026-11-24T09:20:36Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available."
+        ]
+      },
+      {
+        "group_id": "G15",
+        "signature": "WARN pod/checkout Unhealthy: Readiness probe failed: Get \"http://<IP>/ready\": dial tcp <IP>: connect: connection refused",
+        "level": "WARN",
+        "service": "pod/checkout",
+        "count": 3,
+        "first_seen": "2026-11-24T09:13:13Z",
+        "last_seen": "2026-11-24T09:20:55Z",
+        "sample_lines": [
+          "2026-11-24T09:13:13Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused",
+          "2026-11-24T09:15:25Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused",
+          "2026-11-24T09:20:55Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused"
+        ]
+      },
+      {
+        "group_id": "G16",
+        "signature": "WARN pod/catalog Evicted: The node was low on resource: ephemeral-storage. Threshold quantity: <N>% of capacity, available: <N>Mi. Container catalog was using <",
+        "level": "WARN",
+        "service": "pod/catalog",
+        "count": 2,
+        "first_seen": "2026-11-24T09:14:42Z",
+        "last_seen": "2026-11-24T09:27:54Z",
+        "sample_lines": [
+          "2026-11-24T09:14:42Z Warning Evicted pod/catalog-6c8d7f9b44-m8zvt The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container catalog was using 902112Ki, request is 0, has larger consumption of ephemeral-storage.",
+          "2026-11-24T09:27:54Z Warning Evicted pod/catalog-6c8d7f9b44-t7hpd The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container catalog was using 911220Ki, request is 0, has larger consumption of ephemeral-storage."
+        ]
+      },
+      {
+        "group_id": "G17",
+        "signature": "WARN node/worker-3 NodeHasDiskPressure: Node worker-<N> status is now: NodeHasDiskPressure",
+        "level": "WARN",
+        "service": "node/worker-3",
+        "count": 1,
+        "first_seen": "2026-11-24T09:10:00Z",
+        "last_seen": "2026-11-24T09:10:00Z",
+        "sample_lines": [
+          "2026-11-24T09:10:00Z Warning NodeHasDiskPressure node/worker-3 Node worker-3 status is now: NodeHasDiskPressure"
+        ]
+      },
+      {
+        "group_id": "G18",
+        "signature": "WARN pod/redis-master-0 Evicted: The node was low on resource: ephemeral-storage. Threshold quantity: <N>% of capacity, available: <N>Mi. Container redis was us",
+        "level": "WARN",
+        "service": "pod/redis-master-0",
+        "count": 1,
+        "first_seen": "2026-11-24T09:10:24Z",
+        "last_seen": "2026-11-24T09:10:24Z",
+        "sample_lines": [
+          "2026-11-24T09:10:24Z Warning Evicted pod/redis-master-0 The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container redis was using 1482964Ki, request is 0, has larger consumption of ephemeral-storage."
+        ]
+      },
+      {
+        "group_id": "G19",
+        "signature": "WARN pod/report-worker Evicted: The node was low on resource: ephemeral-storage. Threshold quantity: <N>% of capacity, available: <N>Mi. Container report was us",
+        "level": "WARN",
+        "service": "pod/report-worker",
+        "count": 1,
+        "first_seen": "2026-11-24T09:20:06Z",
+        "last_seen": "2026-11-24T09:20:06Z",
+        "sample_lines": [
+          "2026-11-24T09:20:06Z Warning Evicted pod/report-worker-5f7b9d6c8-q4w2n The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container report was using 2219008Ki, request is 0, has larger consumption of ephemeral-storage."
+        ]
+      }
+    ],
+    "total_groups": 19,
+    "truncated": false,
+    "notes": []
+  },
+  "issues": [
+    {
+      "title": "checkout: startup fails, cannot connect to redis-master on port 6379",
+      "category": "connectivity",
+      "severity": "critical",
+      "affected_service": "checkout",
+      "summary": "The checkout service fails at startup because it cannot reach redis-master.shop.svc.cluster.local:6379 (connection refused), and the process exits with FATAL errors.",
+      "group_ids": [
+        "G1"
+      ],
+      "id": "ISSUE-1",
+      "evidence_lines": [
+        "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
+        "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
+        "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+      ],
+      "occurrences": 8,
+      "first_seen": "2026-11-24T09:12:28.514Z",
+      "last_seen": "2026-11-24T09:31:15.763Z"
+    },
+    {
+      "title": "checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors",
+      "category": "availability",
+      "severity": "critical",
+      "affected_service": "checkout",
+      "summary": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream 10.42.5.21:8080 and shop-checkout-8080, so checkout requests are failing for users.",
+      "group_ids": [
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G9",
+        "G10",
+        "G15"
+      ],
+      "id": "ISSUE-2",
+      "evidence_lines": [
+        "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19",
+        "10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0",
+        "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
+        "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
+        "2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
+      ],
+      "occurrences": 169,
+      "first_seen": "2026-11-24T09:12:29Z",
+      "last_seen": "24/Nov/2026:09:39:18 +0000"
+    },
+    {
+      "title": "worker-3: node disk pressure and failed image garbage collection",
+      "category": "storage",
+      "severity": "high",
+      "affected_service": "node/worker-3",
+      "summary": "worker-3 reports NodeHasDiskPressure and kubelet repeatedly fails to free image space, finding 0 bytes eligible to free. The kubelet is reclaiming ephemeral-storage and evicting pods.",
+      "group_ids": [
+        "G8",
+        "G11",
+        "G12",
+        "G13",
+        "G17"
+      ],
+      "id": "ISSUE-3",
+      "evidence_lines": [
+        "2026-11-24T09:07:12Z kubelet[2231]: E1124 09:07:12.087000 2231 kubelet.go:1476] \"Image garbage collection failed multiple times in a row\" err=\"Failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes eligible to free.\"",
+        "2026-11-24T09:07:13Z Warning FreeDiskSpaceFailed node/worker-3 Failed to garbage collect required amount of images. Attempted to free 4294967296 bytes, but only found 0 bytes eligible to free.",
+        "2026-11-24T09:10:06Z kubelet[2231]: W1124 09:10:06.459000 2231 eviction_manager.go:367] \"Eviction manager: attempting to reclaim\" resourceName=\"ephemeral-storage\"",
+        "2026-11-24T09:10:08Z Warning EvictionThresholdMet node/worker-3 Attempting to reclaim ephemeral-storage",
+        "2026-11-24T09:10:00Z Warning NodeHasDiskPressure node/worker-3 Node worker-3 status is now: NodeHasDiskPressure"
+      ],
+      "occurrences": 25,
+      "first_seen": "2026-11-24T09:07:12Z",
+      "last_seen": "2026-11-24T09:36:44Z"
+    },
+    {
+      "title": "redis-master-0: pod evicted and cannot be scheduled",
+      "category": "resource_exhaustion",
+      "severity": "high",
+      "affected_service": "pod/redis-master-0",
+      "summary": "redis-master-0 was evicted for ephemeral-storage pressure and FailedScheduling events show it cannot be placed on the remaining nodes because of the disk-pressure taint and anti-affinity rules.",
+      "group_ids": [
+        "G14",
+        "G18"
+      ],
+      "id": "ISSUE-4",
+      "evidence_lines": [
+        "2026-11-24T09:11:00Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available.",
+        "2026-11-24T09:10:24Z Warning Evicted pod/redis-master-0 The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container redis was using 1482964Ki, request is 0, has larger consumption of ephemeral-storage.",
+        "2026-11-24T09:15:12Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available.",
+        "2026-11-24T09:20:36Z Warning FailedScheduling pod/redis-master-0 0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available."
+      ],
+      "occurrences": 4,
+      "first_seen": "2026-11-24T09:10:24Z",
+      "last_seen": "2026-11-24T09:20:36Z"
+    },
+    {
+      "title": "catalog and report-worker pods evicted for ephemeral-storage pressure",
+      "category": "resource_exhaustion",
+      "severity": "medium",
+      "affected_service": "pod/catalog",
+      "summary": "Pods catalog-6c8d7f9b44-m8zvt, catalog-6c8d7f9b44-t7hpd and report-worker-5f7b9d6c8-q4w2n were evicted because the node was low on ephemeral-storage.",
+      "group_ids": [
+        "G16",
+        "G19"
+      ],
+      "id": "ISSUE-5",
+      "evidence_lines": [
+        "2026-11-24T09:14:42Z Warning Evicted pod/catalog-6c8d7f9b44-m8zvt The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container catalog was using 902112Ki, request is 0, has larger consumption of ephemeral-storage.",
+        "2026-11-24T09:20:06Z Warning Evicted pod/report-worker-5f7b9d6c8-q4w2n The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container report was using 2219008Ki, request is 0, has larger consumption of ephemeral-storage.",
+        "2026-11-24T09:27:54Z Warning Evicted pod/catalog-6c8d7f9b44-t7hpd The node was low on resource: ephemeral-storage. Threshold quantity: 10% of capacity, available: 3841Mi. Container catalog was using 911220Ki, request is 0, has larger consumption of ephemeral-storage."
+      ],
+      "occurrences": 3,
+      "first_seen": "2026-11-24T09:14:42Z",
+      "last_seen": "2026-11-24T09:27:54Z"
+    }
+  ],
+  "remediations": [
+    {
+      "issue_id": "ISSUE-1",
+      "root_cause_hypothesis": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at 10.43.12.7:6379.",
+      "fix_steps": [
+        "Check that the redis-master pod is running and ready with kubectl get pods -n shop, and review its logs.",
+        "If redis-master is not running, restore it first and confirm it listens on port 6379 with its Service endpoints populated.",
+        "Verify the Service has endpoints with kubectl get endpoints redis-master -n shop and test connectivity from a checkout pod.",
+        "Restart the checkout deployment once Redis accepts connections and confirm the FATAL startup errors stop."
+      ],
+      "rationale": "Checkout cannot start until Redis accepts connections, so fixing Redis availability and its Service endpoints addresses the refused connections.",
+      "confidence": 0.75
+    },
+    {
+      "issue_id": "ISSUE-2",
+      "root_cause_hypothesis": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at 10.42.5.21:8080 and returns 502.",
+      "fix_steps": [
+        "Check the crash reason for checkout-7d9f8b6c5-x2kqp with kubectl logs --previous in namespace shop.",
+        "Resolve the Redis connection failure first, since the checkout startup errors point to it.",
+        "Confirm the checkout pod reaches Ready and the upstream 10.42.5.21:8080 answers, then check nginx error logs for connection refused messages.",
+        "Watch the 502 rate on the shop-checkout-8080 upstream drop to zero after the pod is Ready."
+      ],
+      "rationale": "A crashing checkout pod leaves nginx with no reachable upstream, so making the pod start successfully should restore the 502 responses.",
+      "confidence": 0.7
+    },
+    {
+      "issue_id": "ISSUE-3",
+      "root_cause_hypothesis": "Most likely worker-3's disk is full from images and ephemeral data, and image garbage collection cannot free space because no images are eligible, so the kubelet reports DiskPressure and evicts pods.",
+      "fix_steps": [
+        "Check disk usage on worker-3 and identify what consumes the space, such as container images, container logs or emptyDir volumes.",
+        "Cordon worker-3 with kubectl cordon worker-3 so no new pods land on it while the disk is cleared.",
+        "Remove unused container images and clear large log or temporary files on worker-3 only after confirming they are not needed, or move workloads off the node.",
+        "Confirm the node condition returns to normal with kubectl describe node worker-3 and then uncordon it."
+      ],
+      "rationale": "Freeing real disk space on the node clears DiskPressure, which stops the evictions and lets the kubelet recover.",
+      "confidence": 0.6
+    },
+    {
+      "issue_id": "ISSUE-4",
+      "root_cause_hypothesis": "Most likely redis-master-0 was evicted because worker-3 ran out of ephemeral storage, and it cannot be rescheduled because the other nodes violate anti-affinity and the disk-pressure taint blocks worker-3.",
+      "fix_steps": [
+        "Check the node status and taints with kubectl describe nodes and confirm which node carries node.kubernetes.io/disk-pressure.",
+        "Free disk space on the tainted node as described for worker-3 so the taint is removed, or add capacity to the cluster.",
+        "Review the redis-master anti-affinity rules with the owner before changing them, and do not delete the PersistentVolumeClaim or data.",
+        "Confirm redis-master-0 is scheduled and Running with kubectl get pod redis-master-0 -n shop."
+      ],
+      "rationale": "The pod can only be placed once a node has enough free disk and no disk-pressure taint, and the anti-affinity rules must still be satisfied.",
+      "confidence": 0.6
+    },
+    {
+      "issue_id": "ISSUE-5",
+      "root_cause_hypothesis": "Most likely the catalog and report-worker pods were evicted because their containers used large amounts of ephemeral storage on a node already short on disk, with no ephemeral-storage requests set.",
+      "fix_steps": [
+        "Find the node hosting the affected pods and confirm it shows DiskPressure, using kubectl describe node.",
+        "Free disk space on that node or move the workloads, without deleting any data.",
+        "Set ephemeral-storage requests and limits on the catalog and report-worker deployments, and confirm the pods are rescheduled and Running.",
+        "Watch for new Evicted events for catalog and report-worker to confirm the fix works."
+      ],
+      "rationale": "Setting ephemeral-storage requests and limits lets the scheduler place pods on nodes with enough space, and freeing node disk stops the evictions.",
+      "confidence": 0.55
+    }
+  ],
+  "runbook": {
+    "title": "Checkout outage from Redis connection failures and worker-3 disk pressure evicting pods",
+    "markdown": "# Checkout outage from Redis connection failures and worker-3 disk pressure evicting pods\n\nGenerated by OpsPilot from `kubernetes_nginx.log`: 5 issues (2 critical, 2 high, 1 medium).\n\n**Overview:** The checkout service cannot start because it cannot connect to redis-master on port 6379, so nginx returns 502 errors for checkout requests. Worker-3 has disk pressure, failed image garbage collection and evicted pods, including redis-master-0 and some catalog and report-worker pods. This runbook restores Redis and checkout first, then clears the node disk pressure and verifies recovery.\n\n## 1. Stabilise\n\n- [ ] Check that redis-master-0 is running and ready with kubectl get pods -n shop and review its logs\n- [ ] Confirm the checkout pod checkout-7d9f8b6c5-x2kqp crash reason with kubectl logs --previous -n shop\n- [ ] Cordon worker-3 with kubectl cordon worker-3 so no new pods are scheduled onto it while disk is cleared\n\n## 2. Fix root causes\n\n- [ ] ISSUE-1: if redis-master is not running, restore it and confirm it listens on port 6379 with populated Service endpoints\n- [ ] ISSUE-4: free disk space on worker-3 without deleting data so the disk-pressure taint is removed from the node\n- [ ] ISSUE-3: check disk usage on worker-3 and remove unused images or temporary files only after confirming they are not needed\n- [ ] ISSUE-4: review redis-master anti-affinity rules with the owner before changing them and do not delete the PersistentVolumeClaim\n- [ ] ISSUE-2: restart the checkout deployment once Redis accepts connections and the checkout pod can start\n\n## 3. Verify\n\n- [ ] Confirm the Service redis-master has endpoints with kubectl get endpoints redis-master -n shop and test connectivity from a checkout pod\n- [ ] Confirm the checkout pod reaches Ready and upstream 10.42.5.21:8080 answers, then check nginx logs for connection refused errors\n- [ ] Confirm the node condition on worker-3 returns to normal with kubectl describe node worker-3 and then uncordon it\n- [ ] Confirm redis-master-0 is scheduled and Running with kubectl get pod redis-master-0 -n shop\n- [ ] ISSUE-5: confirm catalog and report-worker pods are Running and watch for new Evicted events\n\n## 4. Prevent recurrence\n\n- [ ] ISSUE-5: set ephemeral-storage requests and limits on the catalog and report-worker deployments\n- [ ] ISSUE-3: add disk usage alerts for worker nodes and review image garbage collection thresholds\n- [ ] ISSUE-1: add a readiness check and alert for Redis connectivity from the checkout service\n\n## Issues covered\n\n- ISSUE-1 (critical): checkout: startup fails, cannot connect to redis-master on port 6379\n- ISSUE-2 (critical): checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors\n- ISSUE-3 (high): worker-3: node disk pressure and failed image garbage collection\n- ISSUE-4 (high): redis-master-0: pod evicted and cannot be scheduled\n- ISSUE-5 (medium): catalog and report-worker pods evicted for ephemeral-storage pressure\n"
+  },
+  "approval": {
+    "approved_issue_ids": [
+      "ISSUE-1",
+      "ISSUE-2"
+    ],
+    "rejected_issue_ids": []
+  },
+  "jira_tickets": [
+    {
+      "issue_id": "ISSUE-1",
+      "dry_run": true,
+      "key": null,
+      "url": null,
+      "payload": {
+        "fields": {
+          "project": {
+            "key": "OPS"
+          },
+          "summary": "[CRITICAL] checkout: startup fails, cannot connect to redis-master on port 6379",
+          "description": {
+            "version": 1,
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The checkout service fails at startup because it cannot reach redis-master.shop.svc.cluster.local:6379 (connection refused), and the process exits with FATAL errors."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Severity: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "critical"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Category: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "connectivity"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Affected service: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "checkout"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Occurrences: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "8"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "First seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24T09:12:28.514Z"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Last seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24T09:31:15.763Z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evidence"
+                  }
+                ]
+              },
+              {
+                "type": "codeBlock",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused\n2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused\n2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Root cause hypothesis"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at 10.43.12.7:6379. (confidence: 75%)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fix steps"
+                  }
+                ]
+              },
+              {
+                "type": "orderedList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Check that the redis-master pod is running and ready with kubectl get pods -n shop, and review its logs."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "If redis-master is not running, restore it first and confirm it listens on port 6379 with its Service endpoints populated."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Verify the Service has endpoints with kubectl get endpoints redis-master -n shop and test connectivity from a checkout pod."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Restart the checkout deployment once Redis accepts connections and confirm the FATAL startup errors stop."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rationale"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Checkout cannot start until Redis accepts connections, so fixing Redis availability and its Service endpoints addresses the refused connections."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Created by OpsPilot. Review before acting.",
+                    "marks": [
+                      {
+                        "type": "em"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "issuetype": {
+            "name": "Task"
+          },
+          "labels": [
+            "opspilot",
+            "opspilot-test"
+          ],
+          "priority": {
+            "name": "Highest"
+          }
+        }
+      },
+      "note": "Guest session: guests never create JIRA tickets. This is the ticket that would have been created."
+    },
+    {
+      "issue_id": "ISSUE-2",
+      "dry_run": true,
+      "key": null,
+      "url": null,
+      "payload": {
+        "fields": {
+          "project": {
+            "key": "OPS"
+          },
+          "summary": "[CRITICAL] checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors",
+          "description": {
+            "version": 1,
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream 10.42.5.21:8080 and shop-checkout-8080, so checkout requests are failing for users."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Severity: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "critical"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Category: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "availability"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Affected service: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "checkout"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Occurrences: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "169"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "First seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "2026-11-24T09:12:29Z"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Last seen: ",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "24/Nov/2026:09:39:18 +0000"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evidence"
+                  }
+                ]
+              },
+              {
+                "type": "codeBlock",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19\n10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0\n2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"\n2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"\n2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Root cause hypothesis"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at 10.42.5.21:8080 and returns 502. (confidence: 70%)"
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fix steps"
+                  }
+                ]
+              },
+              {
+                "type": "orderedList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Check the crash reason for checkout-7d9f8b6c5-x2kqp with kubectl logs --previous in namespace shop."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Resolve the Redis connection failure first, since the checkout startup errors point to it."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Confirm the checkout pod reaches Ready and the upstream 10.42.5.21:8080 answers, then check nginx error logs for connection refused messages."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Watch the 502 rate on the shop-checkout-8080 upstream drop to zero after the pod is Ready."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rationale"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A crashing checkout pod leaves nginx with no reachable upstream, so making the pod start successfully should restore the 502 responses."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Created by OpsPilot. Review before acting.",
+                    "marks": [
+                      {
+                        "type": "em"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "issuetype": {
+            "name": "Task"
+          },
+          "labels": [
+            "opspilot",
+            "opspilot-test"
+          ],
+          "priority": {
+            "name": "Highest"
+          }
+        }
+      },
+      "note": "Guest session: guests never create JIRA tickets. This is the ticket that would have been created."
+    }
+  ],
+  "slack": {
+    "dry_run": true,
+    "channel": "#ops-alerts",
+    "payload": {
+      "text": "OpsPilot: 5 issues (2 critical, 2 high, 1 medium) in kubernetes_nginx.log",
+      "blocks": [
+        {
+          "type": "header",
+          "text": {
+            "type": "plain_text",
+            "text": "OpsPilot incident summary"
+          }
+        },
+        {
+          "type": "section",
+          "fields": [
+            {
+              "type": "mrkdwn",
+              "text": "*Critical*\n2",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*High*\n2",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Medium*\n1",
+              "verbatim": true
+            },
+            {
+              "type": "mrkdwn",
+              "text": "*Low*\n0",
+              "verbatim": true
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Top fixes*\n1. *checkout: startup fails, cannot connect to redis-master on port 6379* (critical)\n     First step: Check that the redis-master pod is running and ready with kubectl get pods -n shop, and review its logs.\n2. *checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors* (critical)\n     First step: Check the crash reason for checkout-7d9f8b6c5-x2kqp with kubectl logs --previous in namespace shop.\n3. *worker-3: node disk pressure and failed image garbage collection* (high)\n     First step: Check disk usage on worker-3 and identify what consumes the space, such as container images, container logs or emptyDir volumes.",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*JIRA tickets*\n• checkout: startup fails, cannot connect to redis-master on port 6379: not created (dry run)\n• checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors: not created (dry run)",
+            "verbatim": true
+          }
+        },
+        {
+          "type": "context",
+          "elements": [
+            {
+              "type": "mrkdwn",
+              "text": "Source: kubernetes_nginx.log · 386 lines analysed",
+              "verbatim": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "Guest session: guests never post to Slack. This is the message that would have been posted."
+  },
+  "trace": [
+    {
+      "agent": "preprocessor",
+      "status": "done",
+      "input_summary": "kubernetes_nginx.log (77,728 characters)",
+      "output_summary": "386 lines read, 19 groups of repeated errors and warnings found",
+      "duration_ms": 3
+    },
+    {
+      "agent": "classifier",
+      "status": "done",
+      "input_summary": "19 error groups with sample lines",
+      "output_summary": "5 issues: 2 critical, 2 high, 1 medium",
+      "duration_ms": 4982
+    },
+    {
+      "agent": "remediation",
+      "status": "done",
+      "input_summary": "5 classified issues with evidence",
+      "output_summary": "5 fixes proposed, average confidence 64%",
+      "duration_ms": 7259
+    },
+    {
+      "agent": "cookbook",
+      "status": "done",
+      "input_summary": "5 issues and 5 fixes",
+      "output_summary": "Runbook written with 16 steps",
+      "duration_ms": 4079
+    },
+    {
+      "agent": "approval",
+      "status": "done",
+      "input_summary": "2 critical issue(s) need a decision",
+      "output_summary": "2 approved, 0 rejected",
+      "duration_ms": 0
+    },
+    {
+      "agent": "jira",
+      "status": "done",
+      "input_summary": "2 approved critical issue(s)",
+      "output_summary": "2 ticket(s) prepared as a dry run (nothing was sent)",
+      "duration_ms": 0
+    },
+    {
+      "agent": "notifier",
+      "status": "done",
+      "input_summary": "5 issues, 2 JIRA ticket(s)",
+      "output_summary": "Summary prepared as a dry run (nothing was sent)",
+      "duration_ms": 0
+    }
+  ],
+  "error": null
+}

@@ -2,12 +2,16 @@
 
 import json
 
+import pytest
+from markdown_it import MarkdownIt
+
 from opspilot.safety import (
     DATA_TAG,
     SECURITY_RULES,
     escape_html,
     escape_slack,
     plain_markdown,
+    strip_markdown_links,
     wrap_untrusted,
 )
 
@@ -72,3 +76,34 @@ def test_plain_markdown_keeps_ordinary_text():
 def test_escape_slack_disables_mentions_and_links():
     cleaned = escape_slack("<!channel> see <https://attacker.example|click here> & more")
     assert cleaned == "&lt;!channel&gt; see &lt;https://attacker.example|click here&gt; &amp; more"
+
+
+@pytest.mark.parametrize(
+    "hostile",
+    [
+        "![pixel](https://attacker.example/p.png?d=secret)",
+        "![a [b] c](https://attacker.example/p.png)",  # nested brackets
+        "[click [here] now](https://attacker.example/login)",
+        "![x][](r)(https://attacker.example/p.png)",  # becomes an image after one clean-up pass
+        "[x]: https://attacker.example/p.png and later ![x]",  # reference-style
+        "<https://attacker.example/auto>",  # autolink
+        "`code` *bold* ~~gone~~ $x^2$",
+        "first line\n# a heading\n- a list item\n1. numbered",
+    ],
+)
+def test_plain_markdown_output_contains_no_links_images_code_or_blocks(hostile):
+    cleaned = plain_markdown(hostile)
+    assert "\n" not in cleaned
+    # Parse the result like a markdown viewer would, as the body of a list item.
+    tokens = MarkdownIt("commonmark").parse(f"- [ ] {cleaned}")
+    inline = [child.type for token in tokens for child in (token.children or [])]
+    for forbidden in ("link_open", "image", "code_inline", "html_inline", "em_open", "strong_open"):
+        assert forbidden not in inline, (forbidden, cleaned)
+    block_types = {token.type for token in tokens}
+    assert "heading_open" not in block_types
+    assert sum(token.type == "list_item_open" for token in tokens) == 1  # no extra list items
+
+
+def test_strip_markdown_links_keeps_the_text_readable_for_inline_code():
+    assert strip_markdown_links("report [v2](https://attacker.example/x).log") == "report v2.log"
+    assert strip_markdown_links("a<b>.log") == "a&lt;b&gt;.log"

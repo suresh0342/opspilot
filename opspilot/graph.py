@@ -1,12 +1,21 @@
 """The LangGraph state machine that connects the pipeline steps.
 
-    START -> preprocessor -> classifier -> remediation -> cookbook -> END
+    START -> preprocessor -> classifier -> remediation -> cookbook
+                                                              |
+                         critical issues? --- yes ---> approval (waits for a human)
+                                |                             |
+                                no                            v
+                                |                           jira
+                                v                             |
+                             notifier <-----------------------+
+                                |
+                               END
 
 Each step is an ordinary function that reads the shared state and returns the
-part of the state it produced. ``_traced`` wraps every step so that it reports
-its progress for the live trace, is timed, and can never crash the run: a
-failure becomes a friendly message in ``state["error"]`` and the remaining
-steps skip themselves.
+part of the state it produced. ``_traced`` wraps a step so that it reports its
+progress for the live trace, is timed, and can never crash the run: a failure
+becomes a friendly message in ``state["error"]`` and the remaining steps skip
+themselves.
 """
 
 import time
@@ -19,22 +28,30 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import interrupt
+from pydantic import ValidationError
 
 from opspilot.agents.classifier import classify_issues
 from opspilot.agents.cookbook import write_runbook
+from opspilot.agents.jira_agent import create_jira_tickets
+from opspilot.agents.notifier import send_notification
 from opspilot.agents.remediation import propose_remediations
-from opspilot.audit import AuditFn, no_audit
+from opspilot.audit import AuditAction, AuditFn, no_audit
 from opspilot.config import Settings
 from opspilot.errors import LLMUnavailableError, OpsPilotError
 from opspilot.llm import StructuredLLM
 from opspilot.logging_setup import get_logger, log_event
 from opspilot.models import (
-    SEVERITY_ORDER,
     AgentStatus,
     AgentTrace,
+    ApprovalDecision,
     Issue,
+    JiraTicket,
     PreprocessResult,
     Remediation,
+    Role,
+    Severity,
+    describe_severity_counts,
 )
 from opspilot.preprocessor import preprocess_log
 from opspilot.state import PipelineState
@@ -87,14 +104,24 @@ def _load_remediations(state: PipelineState) -> list[Remediation]:
     return [Remediation.model_validate(item) for item in state.get("remediations", [])]
 
 
-def describe_severities(issues: list[Issue]) -> str:
-    """Return a short text such as ``2 critical, 1 high`` (empty severities are left out)."""
-    parts = []
-    for severity in SEVERITY_ORDER:
-        count = sum(1 for issue in issues if issue.severity == severity)
-        if count:
-            parts.append(f"{count} {severity.value}")
-    return ", ".join(parts)
+def _load_tickets(state: PipelineState) -> list[JiraTicket]:
+    return [JiraTicket.model_validate(item) for item in state.get("jira_tickets", [])]
+
+
+def _role(state: PipelineState) -> Role:
+    """Return the role the run was started with. Anything unexpected counts as guest."""
+    try:
+        return Role(state.get("role", Role.GUEST.value))
+    except ValueError:
+        return Role.GUEST
+
+
+def _critical_issue_ids(state: PipelineState) -> list[str]:
+    return [
+        issue["id"]
+        for issue in state.get("issues", [])
+        if issue.get("severity") == Severity.CRITICAL.value
+    ]
 
 
 def _traced(
@@ -145,7 +172,7 @@ def _traced(
 
 
 # --------------------------------------------------------------------------
-# The steps
+# Steps 0 to 3: pre-processor and the three LLM agents
 # --------------------------------------------------------------------------
 
 
@@ -166,7 +193,7 @@ def _classify_step(state: PipelineState, deps: PipelineDeps) -> StepResult:
     if not preprocess.groups:
         return {"issues": []}, "No errors or warnings in this log, so there is nothing to classify."
     issues = classify_issues(preprocess, _require_llm(deps))
-    summary = f"{len(issues)} issues: {describe_severities(issues)}" if issues else "No issues"
+    summary = f"{len(issues)} issues: {describe_severity_counts(issues)}" if issues else "No issues"
     return {"issues": [issue.model_dump(mode="json") for issue in issues]}, summary
 
 
@@ -193,6 +220,109 @@ def _cookbook_step(state: PipelineState, deps: PipelineDeps) -> StepResult:
 
 
 # --------------------------------------------------------------------------
+# Step 4: human approval gate
+# --------------------------------------------------------------------------
+
+
+def _route_after_cookbook(state: PipelineState) -> str:
+    """Decide what follows the runbook: critical issues need a human decision first."""
+    if state.get("error") or not _critical_issue_ids(state):
+        return "notifier"
+    return "approval"
+
+
+def _read_decision(answer: object, critical_ids: list[str]) -> ApprovalDecision:
+    """Turn the caller's answer into a clean decision.
+
+    Only critical issues of this run can be approved. Everything that is not
+    explicitly approved counts as rejected, also when the answer is unusable.
+    """
+    try:
+        requested = ApprovalDecision.model_validate(answer).approved_issue_ids
+    except ValidationError:
+        requested = []
+    approved = [issue_id for issue_id in critical_ids if issue_id in requested]
+    rejected = [issue_id for issue_id in critical_ids if issue_id not in approved]
+    return ApprovalDecision(approved_issue_ids=approved, rejected_issue_ids=rejected)
+
+
+def _approval_node(state: PipelineState, deps: PipelineDeps) -> dict[str, Any]:
+    """Pause the run until a human decides which critical issues may become tickets."""
+    critical_ids = _critical_issue_ids(state)
+    waiting = f"{len(critical_ids)} critical issue(s) need a decision"
+    get_stream_writer()(
+        _trace_row("approval", AgentStatus.AWAITING_APPROVAL, input_summary=waiting)
+    )
+
+    # interrupt() stops the graph here and hands its argument to the caller.
+    # When the caller resumes the run, this function starts again from the top
+    # and interrupt() returns the caller's answer. That is why nothing above
+    # this line has side effects.
+    answer = interrupt({"issue_ids": critical_ids})
+
+    decision = _read_decision(answer, critical_ids)
+    role = _role(state)
+    if role is Role.OPERATOR:
+        # A guest's choice only leads to dry-run previews, so only real
+        # (operator) decisions are written to the audit log.
+        run_id = state.get("run_id", "run")
+        for issue_id in decision.approved_issue_ids:
+            deps.audit(role.value, AuditAction.TICKET_APPROVED, f"{run_id}/{issue_id}")
+        for issue_id in decision.rejected_issue_ids:
+            deps.audit(role.value, AuditAction.TICKET_REJECTED, f"{run_id}/{issue_id}")
+    summary = (
+        f"{len(decision.approved_issue_ids)} approved, {len(decision.rejected_issue_ids)} rejected"
+    )
+    row = _trace_row("approval", AgentStatus.DONE, input_summary=waiting, output_summary=summary)
+    return {"approval": decision.model_dump(mode="json"), "trace": [row]}
+
+
+# --------------------------------------------------------------------------
+# Steps 5 and 6: JIRA tickets and the Slack notification
+# --------------------------------------------------------------------------
+
+
+def _jira_step(state: PipelineState, deps: PipelineDeps) -> StepResult:
+    approval = ApprovalDecision.model_validate(state.get("approval", {}))
+    # The role is passed down: the JIRA client itself refuses real calls for guests.
+    tickets = create_jira_tickets(
+        _load_issues(state),
+        _load_remediations(state),
+        approval,
+        role=_role(state),
+        settings=deps.settings,
+        source_kind=state.get("source_kind", "upload"),
+        audit=deps.audit,
+    )
+    created = [ticket.key for ticket in tickets if not ticket.dry_run and ticket.key]
+    if not tickets:
+        summary = "No tickets: no critical issue was approved."
+    elif created:
+        summary = f"{len(created)} ticket(s) created: {', '.join(created)}"
+        if len(created) < len(tickets):
+            summary += f" ({len(tickets) - len(created)} shown as dry run)"
+    else:
+        summary = f"{len(tickets)} ticket(s) prepared as a dry run (nothing was sent)"
+    return {"jira_tickets": [ticket.model_dump(mode="json") for ticket in tickets]}, summary
+
+
+def _notify_step(state: PipelineState, deps: PipelineDeps) -> StepResult:
+    # The role is passed down: the Slack client itself refuses real posts for guests.
+    result = send_notification(
+        _load_issues(state),
+        _load_remediations(state),
+        _load_tickets(state),
+        source_name=state.get("source_name", "log"),
+        lines_analysed=state.get("preprocess", {}).get("total_lines", 0),
+        role=_role(state),
+        settings=deps.settings,
+        audit=deps.audit,
+    )
+    summary = "Summary prepared as a dry run (nothing was sent)" if result.dry_run else result.note
+    return {"slack": result.model_dump(mode="json")}, summary
+
+
+# --------------------------------------------------------------------------
 # One-line descriptions of each step's input, shown in the live trace
 # --------------------------------------------------------------------------
 
@@ -214,6 +344,18 @@ def _describe_issues_and_fixes(state: PipelineState) -> str:
     return f"{len(state.get('issues', []))} issues and {len(state.get('remediations', []))} fixes"
 
 
+def _describe_approval(state: PipelineState) -> str:
+    approved = state.get("approval", {}).get("approved_issue_ids", [])
+    return f"{len(approved)} approved critical issue(s)"
+
+
+def _describe_summary(state: PipelineState) -> str:
+    return (
+        f"{len(state.get('issues', []))} issues, "
+        f"{len(state.get('jira_tickets', []))} JIRA ticket(s)"
+    )
+
+
 # --------------------------------------------------------------------------
 # Wiring
 # --------------------------------------------------------------------------
@@ -226,7 +368,8 @@ def build_graph(
 
     Args:
         deps: the LLM client, settings and audit function the steps should use.
-        checkpointer: where LangGraph saves the state between steps.
+        checkpointer: where LangGraph saves the state between steps. It is
+            required for the approval gate, which pauses and later resumes a run.
     """
     builder = StateGraph(PipelineState)
     builder.add_node("preprocessor", _traced("preprocessor", _describe_log, _preprocess_step))
@@ -240,10 +383,21 @@ def build_graph(
         "cookbook",
         _traced("cookbook", _describe_issues_and_fixes, partial(_cookbook_step, deps=deps)),
     )
+    builder.add_node("approval", partial(_approval_node, deps=deps))
+    builder.add_node("jira", _traced("jira", _describe_approval, partial(_jira_step, deps=deps)))
+    builder.add_node(
+        "notifier", _traced("notifier", _describe_summary, partial(_notify_step, deps=deps))
+    )
 
     builder.add_edge(START, "preprocessor")
     builder.add_edge("preprocessor", "classifier")
     builder.add_edge("classifier", "remediation")
     builder.add_edge("remediation", "cookbook")
-    builder.add_edge("cookbook", END)
+    # The conditional edge: with no critical issues, steps 4 and 5 are skipped.
+    builder.add_conditional_edges(
+        "cookbook", _route_after_cookbook, {"approval": "approval", "notifier": "notifier"}
+    )
+    builder.add_edge("approval", "jira")
+    builder.add_edge("jira", "notifier")
+    builder.add_edge("notifier", END)
     return builder.compile(checkpointer=checkpointer)

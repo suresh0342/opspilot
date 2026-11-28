@@ -43,11 +43,13 @@ decided and why, so it can be reviewed and changed later.
 | 19 | Only operator sign-in attempts (success and failure) are written to the audit log, not "continue as guest". | A guest click is not an authentication event, and logging it would let anyone fill the audit table. |
 | 20 | Tickets created from the bundled sample logs get the extra label `opspilot-test`. | Sample logs are synthetic, so those tickets are test data. The label makes them easy to find and bulk-delete after a demo. |
 | 21 | The command line tool (`run_cli.py`) always runs as guest (dry run, nothing stored). | Real Slack posts and JIRA tickets should need a signed-in operator. |
+| 22 | Only an operator's approval or rejection is written to the audit log; a guest's simulated decision is not. | A guest decision changes nothing outside the session, and anonymous visitors should not be able to add audit rows. |
+| 23 | A failed run (for example the LLM was unreachable) is not stored and sends no Slack message. | History and Slack should only contain finished analyses. The user still sees the partial result and a clear message. |
 
 ## Reliability and checks
 
 | # | Decision | Why |
 |---|----------|-----|
-| 22 | `check_setup.py` sends nothing visible by default. The Slack check posts an empty payload, which a live webhook rejects with HTTP 400 without posting. `--live` posts one message and creates one test ticket. | The checker runs often (after every phase and in the handoff), and the build was limited to two real Slack messages and two real tickets in total. |
-| 23 | A retry is done once, and only for timeouts, connection errors, HTTP 429 and 5xx. | These are the cases where a second try can help. A retried POST can in rare cases create a duplicate (if the first request succeeded but its answer was lost); this is listed under known limits in SECURITY.md. |
-| 24 | The UI drives each run as a small state machine and can continue a run that Streamlit interrupted. | Streamlit stops the running script when the visitor clicks something. The next script run continues from the last finished step instead of losing the run. |
+| 24 | `check_setup.py` sends nothing visible by default. The Slack check posts an empty payload, which a live webhook rejects with HTTP 400 without posting. `--live` posts one message and creates one test ticket. | The checker runs often (after every phase and in the handoff), and the build was limited to two real Slack messages and two real tickets in total. |
+| 25 | A retry is done once, and only for timeouts, connection errors, HTTP 429 and 5xx. | These are the cases where a second try can help. A retried POST can in rare cases create a duplicate (if the first request succeeded but its answer was lost); this is listed under known limits in SECURITY.md. |
+| 26 | The UI drives each run as a small state machine and can continue a run that Streamlit interrupted. | Streamlit stops the running script when the visitor clicks something. The next script run continues from the last finished step instead of losing the run. |

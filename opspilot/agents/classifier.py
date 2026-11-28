@@ -25,8 +25,9 @@ from opspilot.prompts import CLASSIFIER_SYSTEM_PROMPT, classifier_user_prompt, f
 MAX_ISSUES = 12
 MAX_EVIDENCE_LINES = 5
 
-# How nginx writes timestamps in its access log and in its error log. Every
-# other log format the pre-processor understands uses ISO 8601.
+# How nginx writes timestamps in its access log and in its error log. The
+# other log formats the pre-processor understands write ISO 8601 timestamps,
+# which ``datetime.fromisoformat`` reads.
 _NGINX_TIME_FORMATS = ("%d/%b/%Y:%H:%M:%S %z", "%Y/%m/%d %H:%M:%S")
 
 

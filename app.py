@@ -14,8 +14,17 @@ from opspilot import auth
 from opspilot.logging_setup import get_logger, log_event
 from opspilot.models import Role
 from opspilot.ui.analysis import render_analysis_page
+from opspilot.ui.history import render_history_page
 from opspilot.ui.landing import render_landing
-from opspilot.ui.session import auth_session, get_settings, pop_notice, reset_session, set_notice
+from opspilot.ui.session import (
+    PAGE_HISTORY,
+    auth_session,
+    current_page,
+    get_settings,
+    pop_notice,
+    reset_session,
+    set_notice,
+)
 from opspilot.ui.sidebar import render_sidebar
 from opspilot.ui.theme import inject_css
 
@@ -44,7 +53,10 @@ def main() -> None:
 
     auth.touch(session)
     render_sidebar()
-    render_analysis_page()
+    if current_page() == PAGE_HISTORY:
+        render_history_page()
+    else:
+        render_analysis_page()
 
 
 st.set_page_config(

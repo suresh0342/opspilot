@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ValidationError
 
 from opspilot.errors import InvalidOutputError
+from opspilot.llm import describe_schema_error
 
 
 class FakeLLM:
@@ -33,5 +34,5 @@ class FakeLLM:
             try:
                 return schema.model_validate(answer)
             except ValidationError as error:
-                raise InvalidOutputError(f"The answer did not match the schema: {error}") from error
+                raise InvalidOutputError(describe_schema_error(error)) from error
         return answer

@@ -5,6 +5,9 @@ page keeps the same fixed layout of "slots" (placeholders). Only the content
 of the slots changes, so nothing from an earlier view is left on screen:
 
     notice | title | metrics | intro | trace title | trace | below
+
+A run moves through three states: running (the trace updates live), waiting
+for approval (only when critical issues were found) and finished.
 """
 
 from dataclasses import dataclass
@@ -14,10 +17,11 @@ from streamlit.delta_generator import DeltaGenerator
 
 from opspilot import auth
 from opspilot.logging_setup import get_logger, log_event
-from opspilot.models import AgentStatus, Role
-from opspilot.pipeline import new_run_id
+from opspilot.models import AgentStatus, Role, RunResult
+from opspilot.pipeline import RunStatus, new_run_id
 from opspilot.safety import escape_html
 from opspilot.samples import SAMPLES, load_sample_text
+from opspilot.ui.approval import render_approval_panel
 from opspilot.ui.landing import render_try_it_panel
 from opspilot.ui.results import metrics_html, render_result_tabs
 from opspilot.ui.session import (
@@ -26,6 +30,7 @@ from opspilot.ui.session import (
     current_run,
     get_runner,
     get_settings,
+    get_storage,
     pop_notice,
     set_current_run,
 )
@@ -106,6 +111,24 @@ def first_sample_source() -> LogSource:
     return LogSource(name=sample.filename, text=load_sample_text(sample), kind="sample")
 
 
+def save_to_history(result: RunResult) -> str:
+    """Store a finished operator run. Returns a short note that tells the user what happened.
+
+    Guest runs are never stored (guests have read-only history), and a storage
+    problem never affects the results that are already on screen.
+    """
+    if result.role is not Role.OPERATOR:
+        return "Guest runs are not saved to Past incidents."
+    if result.error:
+        return "This run did not finish, so it was not saved to Past incidents."
+    storage = get_storage()
+    if not storage.available:
+        return "No database is connected, so this run was not saved to Past incidents."
+    if storage.save_incident(result):
+        return "Saved to Past incidents."
+    return "The database could not be reached, so this run was not saved to Past incidents."
+
+
 def _drive_run(run: CurrentRun, metrics_slot: DeltaGenerator, trace_slot: DeltaGenerator) -> None:
     """Advance the run and redraw the trace after every progress event.
 
@@ -120,9 +143,17 @@ def _drive_run(run: CurrentRun, metrics_slot: DeltaGenerator, trace_slot: DeltaG
         if row.status is AgentStatus.DONE:
             # Fill in the top metrics as soon as the numbers exist.
             metrics_slot.html(metrics_html(runner.result(run.run_id)))
+
+    if runner.status(run.run_id) is RunStatus.AWAITING_APPROVAL:
+        # The graph is paused at the approval gate: show the form on the next script run.
+        run.pending_issue_ids = runner.pending_approval(run.run_id)
+        run.preview = runner.result(run.run_id)
+        st.rerun()
+
     result = runner.result(run.run_id)
     run.rows = {row.agent: row for row in result.trace}
     run.result = result
+    run.history_note = save_to_history(result)
     runner.forget(run.run_id)
     st.rerun()
 
@@ -175,19 +206,27 @@ def render_analysis_page() -> None:
     notice = pop_notice()
     if notice:
         notice_slot.info(notice)
-    metrics_slot.html(metrics_html(run.result if run else None))
+    shown = None if run is None else (run.result or run.preview)
+    metrics_slot.html(metrics_html(shown))
     trace_slot.html(trace_html(run.rows if run else {}))
 
     if run is None:
         _render_welcome(intro_slot)
         return
-    if run.result is None:
-        # Clear what an earlier view left in these slots, then run the pipeline.
-        intro_slot.empty()
-        below_slot.empty()
-        _drive_run(run, metrics_slot, trace_slot)  # ends by re-running the script
+    if run.result is not None:  # finished
+        with below_slot.container():
+            if run.result.error:
+                st.error(run.result.error)
+            render_result_tabs(run.result)
+            if run.history_note:
+                st.caption(run.history_note)
         return
-    with below_slot.container():
-        if run.result.error:
-            st.error(run.result.error)
-        render_result_tabs(run.result)
+    if run.pending_issue_ids and run.preview is not None:  # waiting at the approval gate
+        with below_slot.container():
+            render_approval_panel(run)
+            render_result_tabs(run.preview)
+        return
+    # Running: clear what an earlier view left in these slots, then run the pipeline.
+    intro_slot.empty()
+    below_slot.empty()
+    _drive_run(run, metrics_slot, trace_slot)  # ends by re-running the script

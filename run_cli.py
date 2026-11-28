@@ -15,17 +15,23 @@ import logging
 import sys
 from pathlib import Path
 
-from opspilot.uploads import safe_filename, validate_upload
-
 from opspilot.config import Settings, load_settings
 from opspilot.errors import OpsPilotError
 from opspilot.graph import PipelineDeps
 from opspilot.llm import OpenRouterLLM
 from opspilot.logging_setup import configure_logging
-from opspilot.models import AgentStatus, AgentTrace, Role, RunResult, sort_by_severity
-from opspilot.pipeline import PipelineRunner, new_run_id
+from opspilot.models import (
+    AgentStatus,
+    AgentTrace,
+    ApprovalDecision,
+    Role,
+    RunResult,
+    sort_by_severity,
+)
+from opspilot.pipeline import PipelineRunner, RunStatus, new_run_id
 from opspilot.samples import SAMPLES, SAMPLES_DIR
 from opspilot.state import PIPELINE_STEPS
+from opspilot.uploads import safe_filename, validate_upload
 
 STEP_LABELS = {step.key: step.label for step in PIPELINE_STEPS}
 DEFAULT_LOG = SAMPLES_DIR / SAMPLES[0].filename
@@ -40,8 +46,8 @@ def build_deps(settings: Settings) -> PipelineDeps:
 def print_trace_row(row: AgentTrace) -> None:
     """Print one line of the live trace."""
     label = STEP_LABELS.get(row.agent, row.agent)
-    if row.status is AgentStatus.RUNNING:
-        print(f"  [running] {label}: {row.input_summary}")
+    if row.status in (AgentStatus.RUNNING, AgentStatus.AWAITING_APPROVAL):
+        print(f"  [{row.status.value.replace('_', ' ')}] {label}: {row.input_summary}")
     else:
         print(f"  [{row.status.value} in {row.duration_ms} ms] {label}: {row.output_summary}")
 
@@ -64,6 +70,16 @@ def print_report(result: RunResult) -> None:
     if result.runbook is not None:
         print("\nRUNBOOK\n")
         print(result.runbook.markdown)
+    print("\nINTEGRATIONS")
+    for ticket in result.jira_tickets:
+        mode = "dry run" if ticket.dry_run else "created"
+        summary = ticket.payload.get("fields", {}).get("summary", "")
+        print(f"  JIRA ticket for {ticket.issue_id} ({mode}): {summary}")
+    if not result.jira_tickets:
+        print("  JIRA: no tickets (no critical issue was approved)")
+    if result.slack is not None:
+        mode = "dry run" if result.slack.dry_run else "posted"
+        print(f"  Slack ({mode}): {result.slack.payload.get('text', '')}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,6 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Analyse an ops log with OpsPilot (dry run).")
     parser.add_argument("log_file", nargs="?", type=Path, default=DEFAULT_LOG)
     parser.add_argument("--runbook-out", type=Path, help="also save the runbook to this file")
+    parser.add_argument(
+        "--reject-all",
+        action="store_true",
+        help="reject the critical issues at the approval gate (the default approves them all)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -101,6 +122,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     for row in runner.advance(run_id):
         print_trace_row(row)
+    if runner.status(run_id) is RunStatus.AWAITING_APPROVAL:
+        # The approval gate. On the command line the decision comes from a flag.
+        waiting = runner.pending_approval(run_id)
+        approved = [] if args.reject_all else waiting
+        print(
+            f"  [decision] {len(approved)} of {len(waiting)} critical issue(s) approved (dry run)"
+        )
+        runner.decide(run_id, ApprovalDecision(approved_issue_ids=approved))
+        for row in runner.advance(run_id):
+            print_trace_row(row)
     result = runner.result(run_id)
     runner.forget(run_id)
 

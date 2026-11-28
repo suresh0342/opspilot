@@ -365,3 +365,13 @@ class RunResult(BaseModel):
 def sort_by_severity(issues: list[Issue]) -> list[Issue]:
     """Return issues ordered from most to least severe (stable for equal severity)."""
     return sorted(issues, key=lambda issue: SEVERITY_ORDER.index(issue.severity))
+
+
+def describe_severity_counts(issues: list[Issue]) -> str:
+    """Return a short text such as ``2 critical, 1 high`` (empty severities are left out)."""
+    parts = []
+    for severity in SEVERITY_ORDER:
+        count = sum(1 for issue in issues if issue.severity == severity)
+        if count:
+            parts.append(f"{count} {severity.value}")
+    return ", ".join(parts)

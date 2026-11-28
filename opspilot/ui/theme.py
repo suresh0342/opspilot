@@ -165,6 +165,10 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   background: rgba(255, 255, 255, 0.02); font-size: 0.86rem; color: var(--op-muted);
 }
 .op-role strong { color: var(--op-text); }
+.op-status {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0.2rem 0 0.1rem 0;
+  font-size: 0.8rem; color: var(--op-muted);
+}
 
 /* ---- Live agent trace: a vertical timeline, one card per pipeline step ---- */
 .op-step { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding-bottom: 10px; }
@@ -227,6 +231,9 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .op-title { font-weight: 650; font-size: 1.04rem; overflow-wrap: anywhere; }
 .op-list { margin: 0.2rem 0 0.4rem 1.1rem; padding: 0; }
 .op-list li { margin: 0.2rem 0; overflow-wrap: anywhere; }
+.op-plain-list { list-style: none; margin-left: 0; }
+.op-plain-list li { margin: 0.55rem 0; }
+.op-small { font-size: 0.86rem; }
 .op-bar {
   height: 6px; border-radius: 999px; background: #1C2636; overflow: hidden; margin-top: 6px;
 }

@@ -4,7 +4,7 @@ Streamlit re-runs the whole script on every click. Two mechanisms keep things
 alive between those re-runs:
 
 * ``st.cache_resource`` - one object shared by all visitors (settings, the LLM
-  client). Created once per server process.
+  client, the database access). Created once per server process.
 * ``st.session_state`` - one private store per browser session (who is signed
   in, the current run). Stored on the server, so a visitor cannot edit it.
 """
@@ -20,6 +20,11 @@ from opspilot.llm import OpenRouterLLM, StructuredLLM
 from opspilot.logging_setup import configure_logging
 from opspilot.models import AgentTrace, RunResult
 from opspilot.pipeline import PipelineRunner
+from opspilot.storage.db import get_engine
+from opspilot.storage.repository import Storage
+
+PAGE_ANALYSE = "Analyse"
+PAGE_HISTORY = "Past incidents"
 
 
 @dataclass
@@ -31,8 +36,14 @@ class CurrentRun:
     is_replay: bool = False
     # The latest trace row of each step, keyed by step key.
     rows: dict[str, AgentTrace] = field(default_factory=dict)
+    # While the run waits at the approval gate: the critical issue IDs to decide
+    # on, and what the run has produced so far.
+    pending_issue_ids: list[str] = field(default_factory=list)
+    preview: RunResult | None = None
     # Set when the run has finished.
     result: RunResult | None = None
+    # A short note about saving the run to the history (shown under the results).
+    history_note: str = ""
 
 
 @st.cache_resource(show_spinner=False)
@@ -50,6 +61,12 @@ def get_llm() -> StructuredLLM | None:
     return OpenRouterLLM(settings) if settings.llm_configured else None
 
 
+@st.cache_resource(show_spinner=False)
+def get_storage() -> Storage:
+    """Return the shared database access. It works (as a no-op) without a database."""
+    return Storage(get_engine(get_settings()))
+
+
 def auth_session() -> AuthSession:
     """Return this browser session's sign-in state (created on first use)."""
     if "auth" not in st.session_state:
@@ -64,7 +81,9 @@ def get_runner() -> PipelineRunner:
     never stored together with another visitor's.
     """
     if "runner" not in st.session_state:
-        deps = PipelineDeps(settings=get_settings(), llm=get_llm())
+        deps = PipelineDeps(
+            settings=get_settings(), llm=get_llm(), audit=get_storage().record_audit
+        )
         st.session_state["runner"] = PipelineRunner(deps)
     return st.session_state["runner"]
 
@@ -77,6 +96,11 @@ def current_run() -> CurrentRun | None:
 def set_current_run(run: CurrentRun | None) -> None:
     """Replace the run shown on the Analyse page."""
     st.session_state["current_run"] = run
+
+
+def current_page() -> str:
+    """Return the page the visitor is on (the Analyse page by default)."""
+    return st.session_state.get("page", PAGE_ANALYSE)
 
 
 def set_notice(message: str) -> None:

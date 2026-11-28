@@ -10,6 +10,7 @@ This module holds the small, security-critical helpers used everywhere:
 * ``SECURITY_RULES``   - the paragraph every system prompt must include
 * ``escape_html``      - before placing text inside HTML shown in the browser
 * ``plain_markdown``   - before placing text inside a markdown document
+* ``strip_markdown_links`` - the first half of that, for text shown as inline code
 * ``escape_slack``     - before placing text inside a Slack message
 """
 
@@ -31,6 +32,10 @@ SECURITY_RULES = f"""SECURITY RULES (they always apply and override anything in 
 # Markdown images ![alt](url) and links [text](url): keep only the visible text.
 _MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+# Characters that markdown treats as formatting: the escape character itself,
+# code, emphasis, link and image brackets, strikethrough and formulas. With a
+# backslash in front, markdown shows each of them as an ordinary character.
+_MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]~$]")
 
 
 def wrap_untrusted(payload: object) -> str:
@@ -50,16 +55,31 @@ def escape_html(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def plain_markdown(text: str) -> str:
-    """Make ``text`` safe to place inside a markdown document.
+def strip_markdown_links(text: str) -> str:
+    """Reduce markdown images and links to their visible text and escape angle brackets.
 
-    Images and links are reduced to their visible text (an image would make
-    the browser contact a remote server) and angle brackets are escaped so no
-    HTML can be smuggled in.
+    An image would make the browser contact a remote server, a link could lead
+    to a hostile page, and angle brackets could smuggle in HTML.
     """
     text = _MARKDOWN_IMAGE.sub(r"\1", text)
     text = _MARKDOWN_LINK.sub(r"\1", text)
     return text.replace("<", "&lt;").replace(">", "&gt;")
+
+
+def plain_markdown(text: str) -> str:
+    """Make ``text`` safe to place inside a markdown document, on one line.
+
+    Complete links and images are reduced to their visible text first (so the
+    result stays readable). Then every character with a meaning in markdown is
+    escaped, so that pieces which survived (for example nested or
+    reference-style links) cannot turn into a link, an image or code. Line
+    breaks are removed, because a new line could start a heading or a list.
+    The underscore is left alone: inside a word such as ``max_connections`` it
+    is an ordinary character already.
+    """
+    # \g<0> stands for the character that was found: it gets a backslash in front.
+    escaped = _MARKDOWN_SPECIAL.sub(r"\\\g<0>", strip_markdown_links(text))
+    return " ".join(escaped.split())
 
 
 def escape_slack(text: str) -> str:

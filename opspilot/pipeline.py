@@ -1,11 +1,15 @@
 """Runs the pipeline graph and reports progress in a simple form.
 
 The Streamlit UI and the command-line tool both use ``PipelineRunner``. It
-hides the LangGraph details behind four small steps::
+hides the LangGraph details behind a few small steps::
 
     runner.begin(run_id, raw_log=..., source_name=..., source_kind=..., role=...)
     for row in runner.advance(run_id):      # one AgentTrace row per progress event
         show(row)
+    if runner.status(run_id) is RunStatus.AWAITING_APPROVAL:
+        runner.decide(run_id, decision)     # the human's choice
+        for row in runner.advance(run_id):
+            show(row)
     result = runner.result(run_id)          # everything the run produced
     runner.forget(run_id)                   # free the memory
 
@@ -16,16 +20,17 @@ the next call simply continues from the last finished step.
 
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 
 from opspilot.graph import GENERIC_FAILURE, PipelineDeps, build_graph
 from opspilot.logging_setup import get_logger, log_event
-from opspilot.models import AgentStatus, AgentTrace, Role, RunResult
+from opspilot.models import AgentStatus, AgentTrace, ApprovalDecision, Role, RunResult
 from opspilot.state import CRITICAL_ONLY_STEPS, PIPELINE_STEPS
 
 logger = get_logger(__name__)
@@ -34,12 +39,15 @@ logger = get_logger(__name__)
 #   "updates" - the state keys a step returned when it finished,
 #   "custom"  - the "this step is running now" events sent by the steps.
 STREAM_MODES = ["updates", "custom"]
+# LangGraph reports a pause for human input under this key in an "updates" item.
+INTERRUPT_KEY = "__interrupt__"
 
 
 class RunStatus(StrEnum):
     """Where a run is in its life cycle."""
 
     RUNNING = "running"
+    AWAITING_APPROVAL = "awaiting_approval"
     FINISHED = "finished"
 
 
@@ -49,6 +57,8 @@ class _Run:
 
     initial_state: dict[str, Any] | None  # set until the run has been started
     status: RunStatus = RunStatus.RUNNING
+    pending_issue_ids: list[str] = field(default_factory=list)  # waiting for a decision
+    decision: ApprovalDecision | None = None  # given, but not yet passed to the graph
     finished_at: datetime | None = None
     crashed: bool = False
 
@@ -86,26 +96,50 @@ class PipelineRunner:
         """Return the current status of a run."""
         return self._runs[run_id].status
 
+    def pending_approval(self, run_id: str) -> list[str]:
+        """Return the IDs of the critical issues that wait for a human decision."""
+        return list(self._runs[run_id].pending_issue_ids)
+
+    def decide(self, run_id: str, decision: ApprovalDecision) -> None:
+        """Record the human decision. The next ``advance`` call continues the run with it."""
+        run = self._runs[run_id]
+        if run.status is not RunStatus.AWAITING_APPROVAL:
+            return
+        run.decision = decision
+        run.pending_issue_ids = []
+        run.status = RunStatus.RUNNING
+        log_event(
+            logger, "approval_decided", run_id=run_id, approved=len(decision.approved_issue_ids)
+        )
+
     def advance(self, run_id: str) -> Iterator[AgentTrace]:
         """Run (or continue) the pipeline and yield a row for every progress event.
 
-        The generator ends when the run is finished. If the caller stops
-        reading early, the status stays ``RUNNING`` and a later call continues.
+        The generator ends when the run is finished or waits for approval. If
+        the caller stops reading early, the status stays ``RUNNING`` and a
+        later call continues.
         """
         run = self._runs[run_id]
-        if run.status is RunStatus.FINISHED:
+        if run.status is not RunStatus.RUNNING:
             return
-        # The first call sends the initial state. Later calls send None, which
-        # tells LangGraph to continue from its last saved checkpoint.
-        graph_input, run.initial_state = run.initial_state, None
+        paused = False
         try:
             for chunk in self._graph.stream(
-                graph_input, self._config(run_id), stream_mode=STREAM_MODES, version="v2"
+                self._next_input(run), self._config(run_id), stream_mode=STREAM_MODES, version="v2"
             ):
+                waiting_for = _interrupt_issue_ids(chunk)
+                if waiting_for is not None:
+                    run.pending_issue_ids = waiting_for
+                    paused = True
+                    continue
                 yield from _rows_in_chunk(chunk)
         except Exception as error:  # last safety net: the caller must never see a raw error
             run.crashed = True
             log_event(logger, "run_crashed", run_id=run_id, error_type=type(error).__name__)
+        if paused:
+            run.status = RunStatus.AWAITING_APPROVAL
+            log_event(logger, "run_awaiting_approval", run_id=run_id)
+            return
         run.status = RunStatus.FINISHED
         run.finished_at = datetime.now(UTC)
         log_event(logger, "run_finished", run_id=run_id)
@@ -115,6 +149,8 @@ class PipelineRunner:
         run = self._runs[run_id]
         values = self._graph.get_state(self._config(run_id)).values
         trace = [AgentTrace.model_validate(row) for row in values.get("trace", [])]
+        if run.status is RunStatus.AWAITING_APPROVAL:
+            trace.append(AgentTrace(agent="approval", status=AgentStatus.AWAITING_APPROVAL))
         error = values.get("error") or (GENERIC_FAILURE if run.crashed else None)
         return RunResult(
             run_id=run_id,
@@ -127,6 +163,9 @@ class PipelineRunner:
             issues=values.get("issues", []),
             remediations=values.get("remediations", []),
             runbook=values.get("runbook"),
+            approval=values.get("approval"),
+            jira_tickets=values.get("jira_tickets", []),
+            slack=values.get("slack"),
             trace=complete_trace(trace, has_critical=_has_critical(values)),
             error=error,
         )
@@ -140,6 +179,25 @@ class PipelineRunner:
     def _config(run_id: str) -> dict[str, Any]:
         # LangGraph keeps one saved state per "thread"; each run is its own thread.
         return {"configurable": {"thread_id": run_id}}
+
+    @staticmethod
+    def _next_input(run: _Run) -> object:
+        """Return what to send to the graph for the next stretch of work."""
+        if run.initial_state is not None:  # first call: start the run
+            graph_input, run.initial_state = run.initial_state, None
+            return graph_input
+        if run.decision is not None:  # after the approval gate: resume with the decision
+            decision, run.decision = run.decision, None
+            return Command(resume=decision.model_dump(mode="json"))
+        return None  # continue from the last saved checkpoint
+
+
+def _interrupt_issue_ids(chunk: dict[str, Any]) -> list[str] | None:
+    """Return the issue IDs of an approval pause, or None for any other stream item."""
+    if chunk["type"] != "updates" or INTERRUPT_KEY not in chunk["data"]:
+        return None
+    pause = chunk["data"][INTERRUPT_KEY][0]  # the approval gate raises exactly one
+    return list(pause.value.get("issue_ids", []))
 
 
 def _rows_in_chunk(chunk: dict[str, Any]) -> Iterator[AgentTrace]:

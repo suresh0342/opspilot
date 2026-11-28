@@ -1,4 +1,4 @@
-"""The left panel: current role, log source picker, Run button and sign-out."""
+"""The left panel: current role, navigation, log source picker, Run button and sign-out."""
 
 import streamlit as st
 
@@ -7,7 +7,15 @@ from opspilot.errors import UploadError
 from opspilot.models import Role
 from opspilot.samples import SAMPLES, Sample, load_sample_text
 from opspilot.ui.analysis import LogSource, live_run_block_reason, start_live_run
-from opspilot.ui.session import auth_session, reset_session
+from opspilot.ui.session import (
+    PAGE_ANALYSE,
+    PAGE_HISTORY,
+    auth_session,
+    current_page,
+    get_settings,
+    get_storage,
+    reset_session,
+)
 from opspilot.ui.theme import badge, brand_html
 from opspilot.uploads import ALLOWED_EXTENSIONS, max_upload_bytes, safe_filename, validate_upload
 
@@ -28,6 +36,24 @@ def _render_role(session: auth.AuthSession) -> None:
         tone = "accent"
     role_name = session.role.value if session.role else "guest"
     st.html(f'<div class="op-role">{badge(role_name, tone)}<br>{text}</div>')
+
+
+def _render_status(role: Role) -> None:
+    """Show, for the current role, whether Slack, JIRA and the history are live."""
+    settings = get_settings()
+    is_operator = role is Role.OPERATOR
+
+    def mode(configured: bool) -> str:
+        return badge("live", "ok") if is_operator and configured else badge("dry run", "warn")
+
+    history = badge("on", "ok") if get_storage().available else badge("off", "muted")
+    st.html(
+        '<div class="op-status">'
+        f"<span>Slack {mode(settings.slack_configured)}</span>"
+        f"<span>JIRA {mode(settings.jira_configured)}</span>"
+        f"<span>History {history}</span>"
+        "</div>"
+    )
 
 
 def _pick_source(role: Role) -> LogSource | None:
@@ -57,31 +83,46 @@ def _pick_source(role: Role) -> LogSource | None:
     return LogSource(name=safe_filename(uploaded.name), text=text, kind="upload")
 
 
+def _render_run_controls(role: Role) -> None:
+    source = _pick_source(role)
+    reason = live_run_block_reason()
+    if st.button(
+        "Run analysis",
+        type="primary",
+        icon=":material/play_arrow:",
+        width="stretch",
+        disabled=source is None or reason is not None,
+    ):
+        error = start_live_run(source)
+        if error is None:
+            st.rerun()
+        st.error(error)
+    if reason is not None:
+        st.caption(reason)
+
+
 def render_sidebar() -> None:
     """Draw the left panel and react to its buttons."""
     session = auth_session()
+    role = session.role or Role.GUEST
     with st.sidebar:
         st.html(brand_html())
         _render_role(session)
-        st.divider()
-
-        source = _pick_source(session.role or Role.GUEST)
-        reason = live_run_block_reason()
-        if st.button(
-            "Run analysis",
-            type="primary",
-            icon=":material/play_arrow:",
+        _render_status(role)
+        st.segmented_control(
+            "Page",
+            [PAGE_ANALYSE, PAGE_HISTORY],
+            default=PAGE_ANALYSE,
+            required=True,
+            key="page",
+            label_visibility="collapsed",
             width="stretch",
-            disabled=source is None or reason is not None,
-        ):
-            error = start_live_run(source)
-            if error is None:
-                st.rerun()
-            st.error(error)
-        if reason is not None:
-            st.caption(reason)
-
+        )
         st.divider()
+
+        if current_page() == PAGE_ANALYSE:
+            _render_run_controls(role)
+            st.divider()
         if st.button("Sign out", icon=":material/logout:", width="stretch"):
             auth.sign_out(session)
             reset_session()

@@ -1,18 +1,27 @@
 """Tests that drive the real Streamlit app (headless) with a fake LLM.
 
 ``AppTest`` runs ``app.py`` in this process without a browser. The settings and
-the LLM are replaced by fakes, so nothing here needs credentials or a network.
+the LLM are replaced by fakes and the database is a temporary SQLite file, so
+nothing here needs credentials or a network.
 """
 
 import argon2
+import httpx
 import pytest
+import respx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
 
 from opspilot import auth
 from opspilot.config import PROJECT_ROOT
 from opspilot.models import Role
+from opspilot.storage.db import get_engine
+from opspilot.storage.migrate import run_migrations
+from opspilot.storage.schema import AuditLogRow, IncidentRow
 from opspilot.ui import session as session_module
-from tests.factories import make_settings
+from opspilot.ui.session import PAGE_HISTORY
+from tests.factories import FAKE_ENV, make_settings
 from tests.test_pipeline import scripted_llm
 
 APP_FILE = str(PROJECT_ROOT / "app.py")
@@ -21,20 +30,39 @@ OPERATOR_PASSWORD = "correct horse battery staple"
 OPERATOR_HASH = argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash(
     OPERATOR_PASSWORD
 )
+JIRA_BASE = FAKE_ENV["JIRA_BASE_URL"]
+
+
+def clear_caches() -> None:
+    """Forget the objects the app caches per server process."""
+    session_module.get_settings.clear()
+    session_module.get_llm.clear()
+    session_module.get_storage.clear()
+
+
+def start_app(monkeypatch, settings, first_severity: str = "critical") -> AppTest:
+    """Start the app on the landing screen with the given settings and a fake LLM."""
+    monkeypatch.setattr(session_module, "load_settings", lambda **kwargs: settings)
+    monkeypatch.setattr(
+        session_module, "OpenRouterLLM", lambda settings: scripted_llm(first_severity)
+    )
+    clear_caches()
+    return AppTest.from_file(APP_FILE, default_timeout=30).run()
 
 
 @pytest.fixture
-def app(monkeypatch):
-    """Return the app, started on the landing screen, with fake settings and LLM."""
-    settings = make_settings(OPERATOR_PASSWORD_HASH=OPERATOR_HASH)
-    monkeypatch.setattr(session_module, "load_settings", lambda **kwargs: settings)
-    monkeypatch.setattr(session_module, "OpenRouterLLM", lambda settings: scripted_llm())
-    # The settings and the LLM are cached per process: start each test with a clean cache.
-    session_module.get_settings.clear()
-    session_module.get_llm.clear()
-    yield AppTest.from_file(APP_FILE, default_timeout=30).run()
-    session_module.get_settings.clear()
-    session_module.get_llm.clear()
+def settings(tmp_path):
+    """Fake settings with an operator account and an empty temporary database."""
+    database_url = f"sqlite:///{tmp_path / 'history.db'}"
+    settings = make_settings(OPERATOR_PASSWORD_HASH=OPERATOR_HASH, DATABASE_URL=database_url)
+    run_migrations(get_engine(settings))
+    return settings
+
+
+@pytest.fixture
+def app(monkeypatch, settings):
+    yield start_app(monkeypatch, settings)
+    clear_caches()
 
 
 def _leaf_elements(node):
@@ -57,6 +85,10 @@ def page_text(app: AppTest) -> str:
     return " ".join(parts)
 
 
+def button(app: AppTest, label: str):
+    return next(item for item in app.button if item.label == label)
+
+
 def enter_as_guest(app: AppTest) -> AppTest:
     return app.button(key="guest_button").click().run()
 
@@ -64,12 +96,29 @@ def enter_as_guest(app: AppTest) -> AppTest:
 def sign_in(app: AppTest, username: str, password: str) -> AppTest:
     app.text_input[0].set_value(username)
     app.text_input[1].set_value(password)
-    return app.button[1].click().run()  # the "Sign in" button of the form
+    return button(app, "Sign in").click().run()
+
+
+def run_first_sample(app: AppTest) -> AppTest:
+    return app.button(key="quick_start_run").click().run()
+
+
+def open_history(app: AppTest) -> AppTest:
+    """Switch to the Past incidents page with the navigation in the side panel."""
+    return app.segmented_control(key="page").set_value(PAGE_HISTORY).run()
+
+
+def stored(settings, row_type) -> list:
+    with Session(get_engine(settings)) as session:
+        return list(session.scalars(select(row_type).order_by(row_type.id)))
+
+
+# --- landing and sign-in --------------------------------------------------------
 
 
 def test_landing_screen_offers_guest_and_operator_sign_in(app):
     assert not app.exception
-    assert [button.label for button in app.button] == ["Continue as guest", "Sign in"]
+    assert [item.label for item in app.button] == ["Continue as guest", "Sign in"]
     assert [field.label for field in app.text_input] == ["Username", "Password"]
     assert "Try it in 30 seconds" in page_text(app)
     assert app.session_state["auth"].role is None
@@ -82,21 +131,78 @@ def test_guest_enters_with_one_click_and_sees_the_pipeline(app):
     text = page_text(app)
     assert "Log Classifier Agent" in text  # the idle agent pipeline is shown
     assert "3 of 3 live analyses left" in text
-    assert "dry-run" in text
+    assert "dry run" in text  # Slack and JIRA status for a guest
 
 
-def test_guest_run_shows_trace_results_and_counts_one_run(app):
+def test_operator_signs_in_and_the_attempts_are_audited(app, settings):
+    sign_in(app, "operator", "wrong password")
+    assert app.session_state["auth"].role is None
+    assert app.error[0].value.startswith("Wrong username or password")
+    sign_in(app, "operator", OPERATOR_PASSWORD)
+    assert not app.exception
+    assert app.session_state["auth"].role is Role.OPERATOR
+    assert "Operator" in page_text(app)
+    audit = [(row.actor_role, row.action, row.target) for row in stored(settings, AuditLogRow)]
+    assert audit == [
+        ("anonymous", "sign_in_failure", "operator"),
+        ("operator", "sign_in_success", "operator"),
+    ]
+
+
+def test_five_failures_lock_the_sign_in_form(app):
+    for _ in range(auth.MAX_FAILED_ATTEMPTS):
+        sign_in(app, "operator", "wrong password")
+    assert auth.seconds_until_unlock(app.session_state["auth"]) > 0
+    assert button(app, "Sign in").disabled  # the form is locked for a while
+    assert any("Too many failed attempts" in warning.value for warning in app.warning)
+    assert app.session_state["auth"].role is None
+
+
+def test_idle_operator_session_expires(app):
+    sign_in(app, "operator", OPERATOR_PASSWORD)
+    session = app.session_state["auth"]
+    session.last_activity -= auth.SESSION_TIMEOUT_SECONDS + 1
+    app.run()
+    assert app.session_state["auth"].role is None
+    assert any("expired" in warning.value for warning in app.warning)
+
+
+# --- a guest run: live trace, approval gate, dry-run results ---------------------
+
+
+def test_guest_run_stops_at_the_approval_gate(app):
     enter_as_guest(app)
-    app.button(key="quick_start_run").click().run()
+    run_first_sample(app)
     assert not app.exception
     run = app.session_state["current_run"]
-    assert run.result is not None
-    assert run.result.error is None
-    assert len(run.result.issues) == 2
+    assert run.result is None
+    assert run.pending_issue_ids == ["ISSUE-1"]
     assert app.session_state["auth"].live_runs_used == 1
+    assert [box.label for box in app.checkbox] == ["Create a JIRA ticket for ISSUE-1"]
+    assert button(app, "Approve selected (dry run)")
+    assert button(app, "Reject all")
+    text = page_text(app)
+    assert "Approval needed" in text
+    assert "Nothing is sent to JIRA" in text  # the guest explanation
+    assert "Database connection pool exhausted" in text  # issues are already visible
+    assert "An analysis is already running" in text  # no second run while this one waits
+
+
+def test_guest_approval_finishes_the_run_with_dry_run_ticket_and_message(app, settings):
+    enter_as_guest(app)
+    run_first_sample(app)
+    button(app, "Approve selected (dry run)").click().run()
+    assert not app.exception
+    result = app.session_state["current_run"].result
+    assert result is not None
+    assert result.error is None
+    assert [ticket.dry_run for ticket in result.jira_tickets] == [True]
+    assert result.slack.dry_run is True
     text = page_text(app)
     assert "2 of 3 live analyses left" in text
-    assert "Database connection pool exhausted" in text  # an issue title from the fake LLM
+    assert "dry run" in text
+    assert "Guest runs are not saved" in text
+    assert stored(settings, IncidentRow) == []  # read-only history for guests
     assert [tab.label for tab in app.tabs] == [
         "Issues (2)",
         "Remediation",
@@ -105,12 +211,37 @@ def test_guest_run_shows_trace_results_and_counts_one_run(app):
     ]
 
 
+def test_unticking_an_issue_or_rejecting_all_creates_no_ticket(app):
+    enter_as_guest(app)
+    run_first_sample(app)
+    app.checkbox[0].uncheck()
+    button(app, "Approve selected (dry run)").click().run()
+    result = app.session_state["current_run"].result
+    assert result.jira_tickets == []
+    assert result.approval.rejected_issue_ids == ["ISSUE-1"]
+
+
+def test_run_without_critical_issues_needs_no_approval(monkeypatch, settings):
+    app = start_app(monkeypatch, settings, first_severity="high")
+    enter_as_guest(app)
+    run_first_sample(app)
+    assert not app.exception
+    result = app.session_state["current_run"].result
+    assert result is not None  # finished without stopping at the gate
+    assert result.approval is None
+    assert "Not needed: no critical issues" in page_text(app)
+    clear_caches()
+
+
+# --- guest limits ---------------------------------------------------------------------
+
+
 def test_a_click_that_arrives_after_the_quota_ran_out_starts_nothing(app):
     enter_as_guest(app)
     # The page was drawn with the Run button enabled. Now the quota runs out and the
     # click still arrives, as it could from a tampered or out-of-date page.
     app.session_state["auth"].live_runs_used = auth.GUEST_MAX_LIVE_RUNS
-    app.button(key="quick_start_run").click().run()
+    run_first_sample(app)
     assert not app.exception
     assert app.session_state["auth"].live_runs_used == auth.GUEST_MAX_LIVE_RUNS  # not counted
     assert "current_run" not in app.session_state  # and no run was started
@@ -138,66 +269,103 @@ def test_guest_limit_is_enforced_inside_the_start_function_itself(app):
     assert script_run.session_state["auth"].live_runs_used == auth.GUEST_MAX_LIVE_RUNS
 
 
-def test_operator_signs_in_with_the_right_password(app):
-    sign_in(app, "operator", OPERATOR_PASSWORD)
-    assert not app.exception
-    assert app.session_state["auth"].role is Role.OPERATOR
-    assert "Operator" in page_text(app)
-
-
-def test_wrong_password_is_refused_with_a_generic_message(app):
-    sign_in(app, "operator", "wrong password")
-    assert app.session_state["auth"].role is None
-    assert app.session_state["auth"].failed_attempts == 1
-    errors = [error.value for error in app.error]
-    assert len(errors) == 1
-    assert "Wrong username or password" in errors[0]
-
-
-def test_five_failures_lock_the_sign_in_form(app):
-    for _ in range(auth.MAX_FAILED_ATTEMPTS):
-        sign_in(app, "operator", "wrong password")
-    assert auth.seconds_until_unlock(app.session_state["auth"]) > 0
-    # Even the right password is refused while the session is locked.
-    sign_in(app, "operator", OPERATOR_PASSWORD)
-    assert app.session_state["auth"].role is None
-    assert any("Too many failed attempts" in warning.value for warning in app.warning)
-
-
 def test_sign_out_returns_to_the_landing_screen_and_forgets_the_run(app):
     enter_as_guest(app)
-    app.button(key="quick_start_run").click().run()
-    sign_out = next(button for button in app.button if button.label == "Sign out")
-    sign_out.click().run()
+    run_first_sample(app)
+    button(app, "Sign out").click().run()
     assert app.session_state["auth"].role is None
     assert "current_run" not in app.session_state
-    assert [button.label for button in app.button] == ["Continue as guest", "Sign in"]
+    assert [item.label for item in app.button] == ["Continue as guest", "Sign in"]
     # The guest quota survives signing out and in again.
     enter_as_guest(app)
     assert app.session_state["auth"].live_runs_used == 1
 
 
-def test_idle_operator_session_expires(app):
+# --- an operator run: real (mocked) calls, audit log and history ------------------------
+
+
+@respx.mock
+def test_operator_run_creates_ticket_posts_to_slack_and_is_saved_to_history(app, settings):
+    respx.get(f"{JIRA_BASE}/rest/api/3/issue/createmeta/OPS/issuetypes").mock(
+        return_value=httpx.Response(
+            200, json={"issueTypes": [{"id": "1", "name": "Task", "subtask": False}]}
+        )
+    )
+    create = respx.post(f"{JIRA_BASE}/rest/api/3/issue").mock(
+        return_value=httpx.Response(201, json={"id": "10001", "key": "OPS-7", "self": "x"})
+    )
+    slack = respx.post(FAKE_ENV["SLACK_WEBHOOK_URL"]).mock(
+        return_value=httpx.Response(200, text="ok")
+    )
     sign_in(app, "operator", OPERATOR_PASSWORD)
-    session = app.session_state["auth"]
-    session.last_activity -= auth.SESSION_TIMEOUT_SECONDS + 1
-    app.run()
-    assert app.session_state["auth"].role is None
-    assert any("expired" in warning.value for warning in app.warning)
+    run_first_sample(app)
+    assert "becomes a real JIRA ticket in project OPS" in page_text(app)
+    button(app, "Approve selected").click().run()
+
+    assert not app.exception
+    assert (create.call_count, slack.call_count) == (1, 1)
+    result = app.session_state["current_run"].result
+    assert result.jira_tickets[0].key == "OPS-7"
+    text = page_text(app)
+    assert "Saved to Past incidents" in text
+    assert "OPS-7" in text
+    assert [link.label for link in app.link_button] == ["Open OPS-7 in JIRA"]
+
+    incidents = stored(settings, IncidentRow)
+    assert [(row.source_name, row.actor_role, row.critical_count) for row in incidents] == [
+        ("integration_platform.log", "operator", 1)
+    ]
+    actions = [row.action for row in stored(settings, AuditLogRow)]
+    assert actions == ["sign_in_success", "ticket_approved", "jira_ticket_created", "slack_post"]
+
+    # The stored incident shows up on the Past incidents page.
+    open_history(app)
+    assert not app.exception
+    history = page_text(app)
+    assert "Past incidents" in history
+    assert "integration_platform.log" in history
+    assert "1 incident(s)" in history
+
+
+def test_guest_can_read_the_history_and_filter_it(app, settings):
+    enter_as_guest(app)
+    open_history(app)
+    assert not app.exception
+    assert "No incidents match yet" in page_text(app)
+    app.selectbox[0].set_value("critical").run()
+    assert not app.exception
+    assert "No incidents match yet" in page_text(app)
+
+
+def test_app_works_fully_without_a_database(monkeypatch):
+    settings = make_settings(OPERATOR_PASSWORD_HASH=OPERATOR_HASH, DATABASE_URL=None)
+    app = start_app(monkeypatch, settings, first_severity="high")
+    sign_in(app, "operator", OPERATOR_PASSWORD)  # the audit write is silently skipped
+    assert app.session_state["auth"].role is Role.OPERATOR
+    with respx.mock:
+        respx.post(FAKE_ENV["SLACK_WEBHOOK_URL"]).mock(return_value=httpx.Response(200, text="ok"))
+        run_first_sample(app)
+    assert not app.exception
+    result = app.session_state["current_run"].result
+    assert result is not None
+    assert result.error is None
+    assert "No database is connected" in page_text(app)
+    open_history(app)
+    assert not app.exception
+    assert "not available right now" in page_text(app)
+    clear_caches()
+
+
+# --- robustness -------------------------------------------------------------------------
 
 
 def test_missing_llm_configuration_disables_live_runs_but_not_the_app(monkeypatch):
-    settings = make_settings(OPENROUTER_API_KEY=None)
-    monkeypatch.setattr(session_module, "load_settings", lambda **kwargs: settings)
-    session_module.get_settings.clear()
-    session_module.get_llm.clear()
-    app = AppTest.from_file(APP_FILE, default_timeout=30).run()
+    app = start_app(monkeypatch, make_settings(OPENROUTER_API_KEY=None))
     enter_as_guest(app)
     assert not app.exception
     assert app.button(key="quick_start_run").disabled
     assert "not configured" in page_text(app)
-    session_module.get_settings.clear()
-    session_module.get_llm.clear()
+    clear_caches()
 
 
 def test_an_unexpected_error_shows_a_friendly_message_not_a_stack_trace(app, monkeypatch):

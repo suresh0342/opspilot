@@ -13,11 +13,12 @@ Agents depend only on the small ``StructuredLLM`` protocol, so tests can pass
 a fake object and never touch the network.
 """
 
+import re
 from collections.abc import Callable
 from typing import Protocol
 
 from langchain_openai import ChatOpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from opspilot.config import OPENROUTER_BASE_URL, Settings
 from opspilot.errors import AgentError, InvalidOutputError, LLMUnavailableError
@@ -29,6 +30,10 @@ REQUEST_TIMEOUT_SECONDS = 45.0
 # The OpenAI client retries a failed request once, with exponential backoff.
 MAX_RETRIES = 1
 MAX_OUTPUT_TOKENS = 4096
+# What a field name of our own schemas looks like. Anything else in an error
+# location could be text invented by the model and is not repeated.
+_FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
+_MAX_PROBLEMS_IN_FEEDBACK = 8
 
 
 class StructuredLLM(Protocol):
@@ -103,15 +108,37 @@ class OpenRouterLLM:
                 )
                 continue
             if result["parsing_error"] is not None or result["parsed"] is None:
-                raise InvalidOutputError(
-                    f"The answer did not match the required schema: {result['parsing_error']}"
-                )
+                raise InvalidOutputError(describe_schema_error(result["parsing_error"]))
             log_event(logger, "llm_call_ok", model=model, is_fallback=position > 0)
             return result["parsed"]
         raise LLMUnavailableError(
             "The AI service did not respond. Please try again in a moment, "
             "or use 'Replay saved run' to see a full example."
         )
+
+
+def describe_schema_error(error: BaseException | None) -> str:
+    """Say why an answer did not match the schema, without repeating the answer.
+
+    The text is sent back to the model as feedback, outside the untrusted-data
+    block. It must therefore not contain anything the model wrote, because
+    that may be text copied from the log. Pydantic's own message includes the
+    rejected value, so only the field names and the broken rules are used.
+    """
+    cause = error if isinstance(error, ValidationError) else getattr(error, "__cause__", None)
+    if not isinstance(cause, ValidationError):
+        return "The answer was not valid JSON for the required schema."
+    problems = []
+    for item in cause.errors(include_input=False)[:_MAX_PROBLEMS_IN_FEEDBACK]:
+        location = ".".join(_safe_location_part(part) for part in item["loc"])
+        problems.append(f"{location}: {item['msg']}")
+    return "The answer did not match the required schema. " + "; ".join(problems)
+
+
+def _safe_location_part(part: object) -> str:
+    """Return one step of an error location (a field name or a list position)."""
+    text = str(part)
+    return text if isinstance(part, int) or _FIELD_NAME.fullmatch(text) else "(field)"
 
 
 def generate_validated[T: BaseModel, R](

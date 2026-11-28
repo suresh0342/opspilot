@@ -5,7 +5,7 @@ import streamlit as st
 from opspilot import auth
 from opspilot.auth import GUEST_MAX_LIVE_RUNS
 from opspilot.models import Role
-from opspilot.ui.session import auth_session, get_settings
+from opspilot.ui.session import auth_session, get_settings, get_storage
 from opspilot.ui.theme import brand_html, numbered_steps_html
 from opspilot.uploads import max_upload_bytes
 
@@ -72,8 +72,12 @@ def _render_operator_card() -> None:
             )
             submitted = st.form_submit_button("Sign in", width="stretch", disabled=wait > 0)
         if submitted:
-            result = auth.sign_in_operator(session, username, password, settings)
-            if result.success:
+            # Every attempt, successful or not, is written to the audit log.
+            result = auth.sign_in_operator(
+                session, username, password, settings, get_storage().record_audit
+            )
+            if result.success or auth.seconds_until_unlock(session) > 0:
+                # Signed in, or locked just now: draw the page again in its new state.
                 st.rerun()
             st.error(result.message)
 

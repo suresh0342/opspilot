@@ -7,21 +7,18 @@ every untrusted text (written by the LLM, or the file name chosen by the user)
 is made harmless before it is placed in the document.
 """
 
-import re
-from collections import Counter
-
 from opspilot.errors import InvalidOutputError
 from opspilot.llm import StructuredLLM, generate_validated
 from opspilot.models import (
-    SEVERITY_ORDER,
     Issue,
     Remediation,
     Runbook,
     RunbookOutput,
     clean_text,
+    describe_severity_counts,
 )
 from opspilot.prompts import COOKBOOK_SYSTEM_PROMPT, cookbook_user_prompt
-from opspilot.safety import plain_markdown
+from opspilot.safety import plain_markdown, strip_markdown_links
 
 _NO_ISSUES_TITLE = "No issues found"
 _NO_ISSUES_TEXT = "No issues were found in this log, so there is nothing to fix."
@@ -29,22 +26,11 @@ _NO_ISSUES_TEXT = "No issues were found in this log, so there is nothing to fix.
 _MAX_FILE_NAME_LENGTH = 120
 _UNNAMED_FILE = "unnamed file"
 
-# Characters that markdown treats as formatting: the escape character itself,
-# code, emphasis, link and image brackets, strikethrough and (in Streamlit and
-# on GitHub) formulas. ``plain_markdown`` removes complete links and images,
-# but pieces of them can survive, for example with nested brackets or in
-# reference-style links. A backslash in front of each of these characters
-# makes markdown show it as an ordinary character, so nothing that is left can
-# turn into a link, an image or code. The underscore is not in the list: inside
-# a word such as max_connections it already is an ordinary character (around a
-# word it can still make the word italic, which is harmless).
-_MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]~$]")
-
 
 def write_runbook(
     issues: list[Issue],
     remediations: list[Remediation],
-    llm: StructuredLLM,
+    llm: StructuredLLM | None,
     *,
     source_name: str,
 ) -> Runbook:
@@ -53,7 +39,8 @@ def write_runbook(
     Args:
         issues: the classified issues of the incident.
         remediations: the proposed fix for each issue.
-        llm: the model client (real or fake).
+        llm: the model client (real or fake). It may be None when there are no
+            issues, because the LLM is not needed then.
         source_name: file name of the analysed log, shown in the runbook.
 
     Returns:
@@ -124,7 +111,7 @@ def render_runbook_markdown(output: RunbookOutput, issues: list[Issue], *, sourc
         lines += [f"- [ ] {_llm_text(step, 'step')}" for step in section.steps]
     lines += ["", "## Issues covered", ""]
     lines += [
-        f"- {_plain_text(issue.id)} ({issue.severity.value}): {_plain_text(issue.title)}"
+        f"- {plain_markdown(issue.id)} ({issue.severity.value}): {plain_markdown(issue.title)}"
         for issue in issues
     ]
     return "\n".join(lines) + "\n"
@@ -138,12 +125,8 @@ def _no_issues_runbook(source_name: str) -> Runbook:
 
 def _generated_note(issues: list[Issue], source_name: str) -> str:
     """Return the line below the title: the source file and the issue counts per severity."""
-    counts = Counter(issue.severity for issue in issues)
-    per_severity = ", ".join(
-        f"{counts[severity]} {severity.value}" for severity in SEVERITY_ORDER if counts[severity]
-    )
     total = "1 issue" if len(issues) == 1 else f"{len(issues)} issues"
-    return f"{_generated_by(source_name)}: {total} ({per_severity})."
+    return f"{_generated_by(source_name)}: {total} ({describe_severity_counts(issues)})."
 
 
 def _generated_by(source_name: str) -> str:
@@ -151,7 +134,7 @@ def _generated_by(source_name: str) -> str:
     # The file name is chosen by the user, so it is untrusted as well. Inside
     # inline code markdown shows every character as written, except a backtick:
     # that would end the code early, so it is replaced.
-    name = plain_markdown(source_name).replace("`", "'")
+    name = strip_markdown_links(source_name).replace("`", "'")
     try:
         # Removes line breaks and control characters and shortens very long names.
         name = clean_text(name, _MAX_FILE_NAME_LENGTH)
@@ -172,19 +155,10 @@ def _llm_text(text: str, field: str) -> str:
             was only an image. The message is sent back to the model as
             feedback for the retry.
     """
-    safe = _plain_text(text)
+    safe = plain_markdown(text)
     if not safe:
         raise InvalidOutputError(
             f"The runbook {field} is empty once links and images are removed. "
             "Write it as plain text."
         )
     return safe
-
-
-def _plain_text(text: str) -> str:
-    """Return untrusted text so that markdown shows it as written, on one line."""
-    without_links = plain_markdown(text)
-    # \g<0> stands for the character that was found: it gets a backslash in front.
-    escaped = _MARKDOWN_SPECIAL.sub(r"\\\g<0>", without_links)
-    # A line break would let the text start a new markdown block (a heading, a list).
-    return " ".join(escaped.split())

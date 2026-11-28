@@ -140,8 +140,8 @@ Paths in the "Code" column are inside `opspilot/` unless they name another folde
   They are shown as plain text.
 - **Independent review.** In the last phase a second AI agent that had not seen the build
   reviewed the code for security and quality. It reported 2 high, 5 medium and a number of low
-  findings. All were fixed and are covered by tests. `HANDOFF.md` lists them, and `DECISIONS.md`
-  (rows 35 and up) records the choices made while fixing them.
+  findings. All were fixed and are covered by tests. `DECISIONS.md` (rows 35 and up) records the
+  choices made while fixing them.
 - **Dependency scan.** `pip-audit` reports no known vulnerabilities for the pinned runtime
   requirements.
 - **Secret scan.** `scripts/secret_scan.py` passes on the working tree and the full git history.

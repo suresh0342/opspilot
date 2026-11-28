@@ -13,8 +13,8 @@ Commands are shown as `python ...`. On the build machine, use the project's own 
 
 ## Before you start
 
-1. **The code must be on GitHub** (`suresh0342/opspilot`, branch `main`). `HANDOFF.md` describes
-   the push. Run `python scripts/secret_scan.py` before every push.
+1. **The code must be on GitHub** (`suresh0342/opspilot`, branch `main`). Run
+   `python scripts/secret_scan.py` before every push.
 2. **The database tables must exist.** `python -m opspilot.storage.migrate` creates them. This was
    already done for the Neon database used during the build.
 3. **Have the settings ready.** `STREAMLIT_SECRETS.local.txt` in the project folder holds the exact

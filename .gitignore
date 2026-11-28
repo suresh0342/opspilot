@@ -7,6 +7,11 @@ env
 *.local.txt
 .streamlit/secrets.toml
 
+# --- The owner's own working notes: kept on this machine, not published ---
+HANDOFF.md
+WALKTHROUGH.md
+DEMO_SCRIPT.md
+
 # --- Python ---
 __pycache__/
 *.py[cod]

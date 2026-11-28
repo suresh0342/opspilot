@@ -367,8 +367,6 @@ ruff.toml  pytest.ini      Tool settings
 More documentation:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): diagrams and how the parts work together.
-- [WALKTHROUGH.md](WALKTHROUGH.md): a guided tour of every file.
 - [DECISIONS.md](DECISIONS.md): the design decisions and their reasons.
 - [SECURITY.md](SECURITY.md): the security measures and the known limits.
 - [DEPLOYMENT.md](DEPLOYMENT.md): how to put the app online.
-- [DEMO_SCRIPT.md](DEMO_SCRIPT.md): the script for the demo.

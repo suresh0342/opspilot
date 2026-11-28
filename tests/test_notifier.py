@@ -9,7 +9,8 @@ import pytest
 
 from opspilot.agents.notifier import (
     HEADER_TEXT,
-    MAX_TOP_FIXES,
+    ISSUES_TITLE,
+    MAX_URL_LENGTH,
     build_slack_payload,
     send_notification,
 )
@@ -63,11 +64,20 @@ def build(issues=(), remediations=(), tickets=(), source_name="orders.log", line
 
 
 def section_text(payload: dict, title: str) -> str:
-    """Return the text of the section block that starts with the given bold title."""
-    for block in payload["blocks"]:
-        text = block.get("text", {}).get("text", "")
-        if block["type"] == "section" and text.startswith(f"*{title}*"):
-            return text
+    """Return the text of the section with the given bold title.
+
+    A long list continues in the blocks that follow (they have no title of
+    their own). Their text is joined to the first block, one item per line.
+    """
+    texts = [block.get("text", {}).get("text", "") for block in payload["blocks"]]
+    for position, text in enumerate(texts):
+        if text.startswith(f"*{title}*"):
+            parts = [text]
+            for later in texts[position + 1 :]:
+                if not later or later.startswith("*"):  # the next titled block, or the footer
+                    break
+                parts.append(later)
+            return "\n".join(parts)
     raise AssertionError(f"no section called {title}")
 
 
@@ -141,14 +151,14 @@ def test_no_issues_gives_a_calm_message():
 
     assert payload["text"] == "OpsPilot: no issues found in clean.log"
     assert [field["text"][-1] for field in payload["blocks"][1]["fields"]] == ["0"] * 4
-    assert section_text(payload, "Top fixes") == "*Top fixes*\nNo issues found."
+    assert section_text(payload, ISSUES_TITLE) == f"*{ISSUES_TITLE}*\nNo issues found."
     assert section_text(payload, "JIRA tickets") == "*JIRA tickets*\nNo tickets were created."
 
 
-# --- Top fixes ----------------------------------------------------------------------
+# --- The list of issues ---------------------------------------------------------------
 
 
-def test_top_fixes_are_the_most_severe_issues_with_their_first_fix_step():
+def test_every_issue_is_listed_most_severe_first_with_its_first_fix_step():
     issues = [
         issue(1, Severity.LOW),
         issue(2, Severity.CRITICAL),
@@ -161,15 +171,28 @@ def test_top_fixes_are_the_most_severe_issues_with_their_first_fix_step():
         make_remediation(issue_id="ISSUE-2", fix_steps=["Stop the slow query"]),
     ]
 
-    text = section_text(build(issues, remediations), "Top fixes")
+    text = section_text(build(issues, remediations), ISSUES_TITLE)
 
     assert text == (
-        "*Top fixes*\n"
+        f"*{ISSUES_TITLE}*\n"
         "1. *Problem 2* (critical)\n     First step: Stop the slow query\n"
         "2. *Problem 5* (critical)\n     First step: Restart the queue\n"
-        "3. *Problem 4* (high)\n     No fix proposed."
+        "3. *Problem 4* (high)\n     No fix proposed.\n"
+        "4. *Problem 3* (medium)\n     No fix proposed.\n"
+        "5. *Problem 1* (low)\n     No fix proposed."
     )
-    assert MAX_TOP_FIXES == 3
+
+
+def test_the_number_of_listed_issues_matches_the_counts_at_the_top():
+    severities = [Severity.HIGH, Severity.MEDIUM, Severity.MEDIUM, Severity.MEDIUM]
+    severities += [Severity.LOW, Severity.LOW]
+    issues = [issue(number, severity) for number, severity in enumerate(severities, start=1)]
+
+    payload = build(issues)
+
+    counted = sum(int(field["text"].split("\n")[1]) for field in payload["blocks"][1]["fields"])
+    listed = section_text(payload, ISSUES_TITLE).count("\n     ")  # one fix line per issue
+    assert counted == listed == 6
 
 
 # --- JIRA tickets -------------------------------------------------------------------
@@ -241,14 +264,24 @@ def test_message_stays_within_the_slack_limits_for_a_very_large_run():
             assert len(block["elements"]) <= 10
     assert len(payload["text"]) <= 200
 
-    # Only the top three fixes are listed, however many issues there are.
-    assert section_text(payload, "Top fixes").count("First step:") == MAX_TOP_FIXES
-    # The tickets that do not fit are counted, not cut in half.
+    # Every issue and every ticket is listed. A list that is too long for one
+    # block continues in the next one, and no line is cut in half.
+    sections = [block for block in blocks if block["type"] == "section" and "text" in block]
+    assert len(sections) > 2  # the lists needed more than one block each
+    assert section_text(payload, ISSUES_TITLE).count("First step:") == 30
     ticket_lines = section_text(payload, "JIRA tickets").split("\n")[1:]
-    shown = [line for line in ticket_lines if line.startswith("• <")]
-    assert 0 < len(shown) < 30
-    assert ticket_lines[-1] == f"… and {30 - len(shown)} more"
-    assert all(line.endswith("…") for line in shown)  # each shown line is complete
+    assert len(ticket_lines) == 30
+    assert all(line.startswith("• <") and line.endswith("…") for line in ticket_lines)
+    assert "more" not in section_text(payload, "JIRA tickets")
+
+
+def test_a_ticket_with_a_very_long_address_is_shown_without_a_link():
+    long_url = f"{JIRA_URL}/browse/OPS-1?" + "x" * MAX_URL_LENGTH
+    ticket = real_ticket(1).model_copy(update={"url": long_url})
+
+    text = section_text(build([issue(1)], tickets=[ticket]), "JIRA tickets")
+
+    assert text == "*JIRA tickets*\n• OPS-1: Problem 1"
 
 
 def test_shortened_text_never_ends_in_half_an_escape_sequence():
@@ -282,7 +315,7 @@ def test_hostile_text_is_escaped_everywhere_in_the_message():
 
     # The hostile title really is in the message, in its escaped form.
     escaped = "&lt;!channel&gt; &lt;https://attacker.example|click&gt;"
-    assert escaped in section_text(payload, "Top fixes")
+    assert escaped in section_text(payload, ISSUES_TITLE)
     assert escaped in section_text(payload, "JIRA tickets")
     assert own_link in section_text(payload, "JIRA tickets")
     for text in all_strings(payload):

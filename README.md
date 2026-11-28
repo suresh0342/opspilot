@@ -198,7 +198,8 @@ with JIRA configured. In every other case the result is a dry run: the exact pay
 that says why nothing was sent.
 
 **Step 6: Notification Agent** (`opspilot/agents/notifier.py`, no LLM). It builds a Slack message
-with the counts per severity, the top three fixes and the tickets, and posts it to the webhook.
+with the counts per severity, every issue with the first step of its fix, and the tickets, and
+posts it to the webhook.
 The post is real only for an operator with Slack configured. A failed run sends no message.
 
 **Validation and fallback** (`opspilot/llm.py`). The LLM is reached through OpenRouter's

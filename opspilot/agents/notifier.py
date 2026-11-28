@@ -1,7 +1,8 @@
 """Notification Agent: sends a formatted incident summary to Slack.
 
 ``build_slack_payload`` builds the message as Slack "blocks" (header, severity
-counts, top fixes, JIRA tickets, footer). ``send_notification`` posts it through
+counts, every issue with the first step of its fix, JIRA tickets, footer).
+``send_notification`` posts it through
 ``opspilot.integrations.slack``, where the role is enforced: guests always get
 a dry run.
 
@@ -32,18 +33,20 @@ from opspilot.models import (
 from opspilot.safety import escape_slack
 from opspilot.wording import plural
 
-MAX_TOP_FIXES = 3
 HEADER_TEXT = "OpsPilot incident summary"
+ISSUES_TITLE = "Issues, most severe first"
+TICKETS_TITLE = "JIRA tickets"
 
 # Slack's limit for the text of a section block.
 SECTION_TEXT_LIMIT = 3000
-# Room kept free in a section for a closing "… and N more" line.
-MORE_LINE_ROOM = 30
 # The most characters one piece of untrusted text may take up, after escaping.
 MAX_TITLE_LENGTH = 150
 MAX_FIX_LENGTH = 300
 MAX_FILE_NAME_LENGTH = 80
 MAX_KEY_LENGTH = 40
+# A ticket address longer than this is not turned into a link. Every line of
+# the message then stays far below Slack's limit for one section.
+MAX_URL_LENGTH = 300
 
 # Only an https address without spaces and without the characters of Slack's
 # link syntax (< > |) is turned into a link.
@@ -76,19 +79,20 @@ def _mrkdwn(text: str) -> dict[str, Any]:
     return {"type": "mrkdwn", "text": text, "verbatim": True}
 
 
-def _section(title: str, items: list[str]) -> dict[str, Any]:
-    """Build a section block: a bold title, then one item per line.
+def _sections(title: str, items: list[str]) -> list[dict[str, Any]]:
+    """Build section blocks: a bold title, then one item per line.
 
-    Only whole items are kept, as many as fit into Slack's limit. The rest is
-    summed up as "… and N more", so a link is never cut in half.
+    Slack limits the text of one section. When the items do not fit into one
+    block, the list simply continues in the next block. Only whole items are
+    moved, so every item is shown and a link is never cut in half.
     """
-    text = f"*{title}*"
-    for position, item in enumerate(items):
-        if len(text) + len(item) + 1 > SECTION_TEXT_LIMIT - MORE_LINE_ROOM:
-            text += f"\n… and {len(items) - position} more"
-            break
-        text += f"\n{item}"
-    return {"type": "section", "text": _mrkdwn(text)}
+    texts = [f"*{title}*"]
+    for item in items:
+        if len(texts[-1]) + len(item) + 1 > SECTION_TEXT_LIMIT:
+            texts.append(item)  # this item starts the next block
+        else:
+            texts[-1] += f"\n{item}"
+    return [{"type": "section", "text": _mrkdwn(text)} for text in texts]
 
 
 def _fallback_text(issues: list[Issue], file_name: str) -> str:
@@ -99,11 +103,11 @@ def _fallback_text(issues: list[Issue], file_name: str) -> str:
     return f"OpsPilot: {plural(len(issues), 'issue')} ({by_severity}) in {file_name}"
 
 
-def _top_fix_items(issues: list[Issue], remediations: list[Remediation]) -> list[str]:
-    """Describe the most severe issues, each with the first step of its fix."""
+def _issue_items(issues: list[Issue], remediations: list[Remediation]) -> list[str]:
+    """Describe every issue, most severe first, each with the first step of its fix."""
     remediation_by_issue = {remediation.issue_id: remediation for remediation in remediations}
     items = []
-    for number, issue in enumerate(sort_by_severity(issues)[:MAX_TOP_FIXES], start=1):
+    for number, issue in enumerate(sort_by_severity(issues), start=1):
         remediation = remediation_by_issue.get(issue.id)
         if remediation is not None and remediation.fix_steps:
             fix = f"First step: {_safe(remediation.fix_steps[0], MAX_FIX_LENGTH)}"
@@ -117,8 +121,9 @@ def _top_fix_items(issues: list[Issue], remediations: list[Remediation]) -> list
 def _ticket_reference(ticket: JiraTicket) -> str:
     """Return the ticket key as a link to JIRA, or as plain text without a safe URL."""
     key = _safe(ticket.key or "ticket", MAX_KEY_LENGTH)
-    if ticket.url is not None and _LINKABLE_URL.fullmatch(ticket.url):
-        return f"<{escape_slack(ticket.url)}|{key}>"
+    url = ticket.url
+    if url is not None and len(url) <= MAX_URL_LENGTH and _LINKABLE_URL.fullmatch(url):
+        return f"<{escape_slack(url)}|{key}>"
     return key
 
 
@@ -154,7 +159,9 @@ def build_slack_payload(
 
     Returns:
         The JSON body for the webhook: ``text`` is a short plain fallback for
-        notifications, ``blocks`` is the formatted message.
+        notifications, ``blocks`` is the formatted message. Every issue is
+        listed. The classifier returns at most 12 issues, so the message stays
+        far below Slack's limit of 50 blocks.
     """
     counts = Counter(issue.severity for issue in issues)
     file_name = _safe(source_name, MAX_FILE_NAME_LENGTH)
@@ -162,14 +169,14 @@ def build_slack_payload(
         _mrkdwn(f"*{severity.value.capitalize()}*\n{counts[severity]}")
         for severity in SEVERITY_ORDER
     ]
-    top_fixes = _top_fix_items(issues, remediations) or ["No issues found."]
+    issue_items = _issue_items(issues, remediations) or ["No issues found."]
     tickets = _ticket_items(jira_tickets, issues) or ["No tickets were created."]
     footer = f"Source: {file_name} · {plural(lines_analysed, 'line')} analysed"
     blocks = [
         {"type": "header", "text": {"type": "plain_text", "text": HEADER_TEXT}},
         {"type": "section", "fields": count_fields},
-        _section("Top fixes", top_fixes),
-        _section("JIRA tickets", tickets),
+        *_sections(ISSUES_TITLE, issue_items),
+        *_sections(TICKETS_TITLE, tickets),
         {"type": "context", "elements": [_mrkdwn(footer)]},
     ]
     return {"text": _fallback_text(issues, file_name), "blocks": blocks}

@@ -440,8 +440,8 @@ what to send to an outside system (decision 13).
 #### `opspilot/agents/notifier.py`
 - **Purpose:** the Notification Agent. It builds the Slack summary and hands it to the Slack client.
 - **Key parts:** `build_slack_payload` builds the message from "blocks": a header, the four severity
-  counts, "Top fixes" (the three most severe issues with the first step of their fix), "JIRA
-  tickets" and a footer. `send_notification` builds and sends. `_safe` escapes and shortens one
+  counts, every issue (most severe first, with the first step of its fix), "JIRA tickets" and a
+  footer. A list that is too long for one Slack block continues in the next one (`_sections`). `send_notification` builds and sends. `_safe` escapes and shortens one
   piece of untrusted text.
 - **Why it is written this way:** titles, fix steps and the file name are untrusted. Each goes
   through `_safe`, and every formatted text object is marked `verbatim`, so untrusted text can never

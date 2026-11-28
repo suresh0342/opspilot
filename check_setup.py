@@ -13,19 +13,19 @@ import logging
 import time
 from collections.abc import Callable
 
-from opspilot.agents.jira_agent import BASE_LABEL, TEST_LABEL
-from opspilot.integrations.http import CheckResult
-from opspilot.storage.db import get_engine
-from opspilot.storage.repository import Storage
-from opspilot.storage.schema import Base
 from pydantic import BaseModel, ConfigDict
 
+from opspilot.agents.jira_agent import BASE_LABEL, TEST_LABEL
 from opspilot.config import Settings, load_settings
 from opspilot.errors import OpsPilotError
 from opspilot.integrations import jira, slack
+from opspilot.integrations.http import CheckResult
 from opspilot.llm import OpenRouterLLM
 from opspilot.logging_setup import configure_logging
 from opspilot.models import Category, Issue, Role, Severity
+from opspilot.storage.db import get_engine
+from opspilot.storage.repository import Storage
+from opspilot.storage.schema import Base
 
 
 class _Ping(BaseModel):

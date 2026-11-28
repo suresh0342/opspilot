@@ -1,19 +1,19 @@
 # Handoff
 
-Everything in the brief was built and verified locally, in all five phases. Two things need you,
-because they need your own sign-in: **pushing to GitHub** and **deploying on Streamlit Community
-Cloud**. Both are described below as numbered steps.
+Everything in the brief was built and verified, in all five phases. The code is on GitHub and the
+app is live at <https://opspilot-mddmwhdgk4msyvsecfapplz.streamlit.app>. You did the push and the
+deployment yourself on 2026-11-28, because both needed your own sign-in. The steps are kept below
+for reference.
 
-## 1. Do this first: push the code to GitHub (about 2 minutes)
+## 1. Pushing the code to GitHub (done)
 
-**Blocked:** every `git push` failed with
-`fatal: could not read Username for 'https://github.com'`. This Mac has no GitHub sign-in that
-git can use (no saved credential, no GitHub CLI, and the existing SSH key is not accepted by
-GitHub). All work is committed locally on branch `main`, at least one commit per phase, and the
-remote `origin` already points to `https://github.com/suresh0342/opspilot.git`. The last attempt
-was made after the final commit, with the same result. The repository on GitHub is still empty.
+**Done by you on 2026-11-28.** During the build every `git push` failed with
+`fatal: could not read Username for 'https://github.com'`, because this Mac had no GitHub sign-in
+that git could use (no saved credential, no GitHub CLI, and the existing SSH key is not accepted
+by GitHub). All work was committed locally on branch `main`, at least one commit per phase, and
+was pushed once a sign-in existed.
 
-The fix:
+How it is done on a computer without a GitHub sign-in:
 
 1. Open <https://github.com/settings/personal-access-tokens/new> (sign in if asked).
 2. Token name: `opspilot-push`. Repository access: **Only select repositories** -> `opspilot`.
@@ -37,9 +37,12 @@ The fix:
    When asked, the username is `suresh0342` and the password is the token you copied. macOS
    remembers it, so later pushes just work.
 6. Open <https://github.com/suresh0342/opspilot/actions> and check that the **CI** run is green
-   (lint, tests, dependency scan, secret scan). CI has not run yet because nothing was pushed.
+   (lint, tests, dependency scan, secret scan). This was not checked from here.
 
-## 2. Deploy on Streamlit Community Cloud (about 5 minutes)
+## 2. Deploying on Streamlit Community Cloud (done)
+
+**Done by you on 2026-11-28.** The app runs at
+<https://opspilot-mddmwhdgk4msyvsecfapplz.streamlit.app>. The steps, for reference (about 5 minutes):
 
 1. Open <https://share.streamlit.io> and sign in with your GitHub account.
 2. Click **Create app**, then choose the option for an app you already have
@@ -53,7 +56,7 @@ The fix:
 7. Check the app: **Continue as guest** -> **Replay a saved run (instant)** -> then
    **Run the first sample now** -> approve the dry run -> open **Past incidents**.
    Then sign out and sign in as operator (see `OPERATOR_CREDENTIALS.local.txt`).
-8. Put the URL into `README.md` (the line that starts with `Live URL:`), commit and push.
+8. Put the URL into `README.md` (the line that starts with `Live URL:`), commit and push. (Done.)
 
 Good to know:
 
@@ -137,6 +140,9 @@ Checked by hand in a browser (local server):
 - After the phase 5 fixes: one more live guest run in the browser (trace, approval gate, the
   quiet finish, dry-run results), two live runs from the command line, and the replay in a
   fresh clone without any secrets.
+- On the deployed app (2026-11-28, in Chrome): a full guest run. Live analysis of the first
+  sample (359 lines, 7 issues, 2 critical), the approval gate, dry-run JIRA tickets and Slack
+  message, all four result tabs, and Past incidents with the 3 stored runs (History "on").
 - Every pinned package has a wheel for the Streamlit Community Cloud image (Linux, Python 3.12).
 
 ## 5. Models chosen
@@ -151,11 +157,12 @@ test. A full analysis of a sample takes 15 to 25 seconds and costs about half a 
 
 ## 6. Blocked or not verified (stated plainly)
 
-1. **Push to GitHub: blocked.** No GitHub credentials on this Mac. Fix: section 1.
-2. **CI on GitHub: not run yet**, because nothing is pushed. The same five steps pass in a clean
-   clone on this Mac.
-3. **Streamlit Community Cloud: not deployed**, because it needs your sign-in. Steps: section 2.
-   The live URL in `README.md` is still a placeholder.
+1. **Push to GitHub: done by you.** It was blocked during the build (see section 1).
+2. **CI on GitHub: not checked from here.** It runs on every push to `main`. The same five steps
+   pass in a clean clone on this Mac. Please look at the Actions page once.
+3. **Streamlit Community Cloud: deployed by you.** The guest path was run end to end on the
+   deployed app. The operator path was not tested there: it needs your password and sends real
+   messages.
 4. **Docker image: not built.** Docker is not installed on this Mac, so the `Dockerfile` is
    untested.
 5. **Your real operator password was never typed anywhere.** The saved password was checked

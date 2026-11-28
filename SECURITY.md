@@ -122,7 +122,7 @@ Paths in the "Code" column are inside `opspilot/` unless they name another folde
 
 ## 5. Verified in this build (2026-11-28)
 
-- **1,103 automated tests pass.** They run fully offline: `tests/conftest.py` blocks every network
+- **1,111 automated tests pass.** They run fully offline: `tests/conftest.py` blocks every network
   connection and hides real credentials from the code under test. The number is from the moment
   this page was written. `pytest` prints the current one.
 - **Masking run with the real models.** A made-up log with two email addresses, three IP

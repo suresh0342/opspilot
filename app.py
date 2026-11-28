@@ -8,7 +8,19 @@ Streamlit runs this file from top to bottom on every user interaction, so it
 only decides which screen to show. The screens live in ``opspilot/ui``.
 """
 
+# The imports from the package come after the freshness check on purpose:
+# ruff: noqa: E402
+
+from pathlib import Path
+
 import streamlit as st
+
+import code_freshness
+
+# After an update of a running app, Python can still hold the old modules of
+# the package in memory. This drops them, so that the imports below load the
+# files that are on disk now. It must stay above every import from opspilot.
+code_freshness.forget_outdated_modules("opspilot", Path(__file__).parent / "opspilot")
 
 from opspilot import auth
 from opspilot.logging_setup import get_logger, log_failure

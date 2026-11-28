@@ -63,6 +63,21 @@ database (`Storage.save_incident`) and listed on the Past incidents page.
   visitor sees the fixed text `UNEXPECTED_ERROR`, never a stack trace (Python's technical error
   listing).
 
+#### `code_freshness.py`
+- **Purpose:** makes a running app load its own code again after the files on disk changed.
+- **New idea, loaded module:** Python reads a file such as `opspilot/graph.py` once and keeps the
+  result in memory (`sys.modules`). A later `import` gets that copy, even when the file changed.
+- **Key parts:** `app.py` calls `forget_outdated_modules` on every run, before it imports anything
+  from `opspilot`. `source_fingerprint` lists every source file with its size and the time of its
+  last change. If that list differs from the note left on the loaded package, the package is
+  removed from memory and the imports that follow read the files again. `trust_loaded_modules` is
+  for the test suite.
+- **Why it is written this way:** a hosted app is updated by replacing its files while the server
+  keeps running. Streamlit only watches the files while a visitor is connected. After an update
+  that nobody was connected for, the new `app.py` met the old modules in memory and the deployed
+  app failed with an ImportError (decision 52). The file is not part of the `opspilot` package,
+  because it has to work when that package is the outdated one.
+
 #### `run_cli.py`
 - **Purpose:** runs the same pipeline from a terminal and prints the trace, the issues, the fixes,
   the runbook and the Slack and JIRA results.
@@ -716,6 +731,8 @@ runs every function whose name starts with `test_`. There are about 1,100 tests.
 - `tests/test_make_password_hash.py`: runs the script with a fake `getpass` function. The password
   is never printed, and the printed hash lets the operator sign in.
 - `tests/test_uploads.py`: every rejection rule of `validate_upload` and many hostile file names.
+- `tests/test_code_freshness.py`: a changed or new file makes a package load again, an unchanged
+  one stays in memory, and so does the real package during the tests.
 - `tests/test_masking.py`: every kind of masked value, look-alikes that must be kept (versions,
   clock times, order numbers), the numbering of addresses, and the speed on crafted text.
 - `tests/test_preprocessor.py`: each log format, logs in unfamiliar formats (indented lines, JSON

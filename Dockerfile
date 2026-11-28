@@ -19,7 +19,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 # Copy only what the app needs to run.
-COPY app.py .
+COPY app.py code_freshness.py ./
 COPY .streamlit/config.toml .streamlit/config.toml
 COPY opspilot opspilot
 COPY samples samples

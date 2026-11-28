@@ -100,8 +100,8 @@ each fix has tests. The decisions are recorded in `DECISIONS.md`, rows 35 and up
 
 ### After the build: masking, the Slack list and sessions after an update
 
-Three changes were made on 2026-11-28 after the review. Each was asked for or found by the owner
-while using the deployed app (`DECISIONS.md`, rows 49 to 51):
+Four changes were made on 2026-11-28 after the review. Each was asked for or found while using
+the deployed app (`DECISIONS.md`, rows 49 to 52):
 
 - **Sensitive values are masked.** Before any other step, `opspilot/masking.py` replaces email
   addresses, IP addresses, card numbers, passwords, keys and tokens in the log by placeholders
@@ -110,6 +110,11 @@ while using the deployed app (`DECISIONS.md`, rows 49 to 51):
   shape, so a name or a secret in the middle of a sentence stays as it is.
 - **The Slack summary lists every issue**, not only the three most severe.
 - **Open sessions start again after an update** of the running app, with a notice.
+- **The app loads new code by itself after a push.** The push that added masking first broke
+  the deployed app (ImportError): the server kept the old code in memory. `code_freshness.py`
+  now makes `app.py` load the package again when its files changed (`DECISIONS.md`, row 52).
+  If the app ever shows an error right after a push, "Reboot app" in the Streamlit Cloud
+  menu (Manage app) restarts it with the new code.
 
 ## 4. Verification results
 
@@ -119,7 +124,7 @@ All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.1
 |-------|---------|--------|
 | Lint | `ruff check .` | All checks passed |
 | Format | `ruff format --check .` | All files already formatted |
-| Tests | `pytest` | 1,103 passed, fully offline (tests cannot open a network connection or read real credentials) |
+| Tests | `pytest` | 1,111 passed, fully offline (tests cannot open a network connection or read real credentials) |
 | Dependency scan | `pip-audit -r requirements.txt --no-deps` | No known vulnerabilities found |
 | Secret scan | `python scripts/secret_scan.py` | Passed for the working tree and the whole git history |
 | Clean clone | fresh `git clone`, new environment, the five CI steps | All pass (this is what GitHub Actions will run) |

@@ -328,6 +328,7 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
 
 ```text
 app.py                     Streamlit entry point: decides which screen to show
+code_freshness.py          Loads the code again when the files changed under a running app
 run_cli.py                 Command-line run (always guest, dry run)
 check_setup.py             Checks OpenRouter, Slack, JIRA and the database
 make_password_hash.py      Creates the operator password hash

@@ -188,6 +188,7 @@ that runs the container.
 | What you see | Likely cause | What to do |
 |---|---|---|
 | A sleep message and **Yes, get this app back up!** | No visitors for 12 hours | Click the button and wait. |
+| An error page that names `ImportError`, right after a push | The server still holds the old code in memory. `code_freshness.py` normally prevents this. | Reload the page once. If the error stays, open **Manage app** and choose **Reboot app**. |
 | The deployment stops while installing packages | A package cannot be installed, often because another Python version was chosen | Read the log under **Manage app**. If the version is wrong, delete the app and deploy it again with Python 3.12. |
 | "Live analysis is not configured. ..." | `OPENROUTER_API_KEY` or `OPENROUTER_MODEL` is missing or invalid | Fix the Secrets. A model name looks like `provider/model-name`. |
 | "The shared limit for live guest analyses is used up for the moment. ..." | All guests together started 40 live analyses within the last hour | Use **Replay saved run**, sign in as operator, or wait. The limit is `GUEST_RUNS_PER_HOUR` in `opspilot/quota.py`. A restart of the app resets the count. |

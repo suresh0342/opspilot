@@ -15,8 +15,13 @@ import socket
 
 import pytest
 
+import code_freshness
 from opspilot import config
 from opspilot.integrations import http
+
+# app.py loads the package again when the files on disk do not match what is in
+# memory. In a test run the package in memory is the right one: that is noted here.
+code_freshness.trust_loaded_modules("opspilot", config.PROJECT_ROOT / "opspilot")
 
 
 @pytest.fixture(autouse=True)

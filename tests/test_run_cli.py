@@ -61,6 +61,7 @@ def test_cli_analyses_a_log_and_prints_the_report(cli, log_file, tmp_path):
         "JIRA ticket for ISSUE-1 (dry run): [CRITICAL] Database connection pool exhausted" in output
     )
     assert "Slack (dry run): OpsPilot: 2 issues (1 critical, 1 low) in orders.log" in output
+    assert "Privacy: No sensitive values were found in this log" in output
     assert runbook_file.read_text(encoding="utf-8").startswith("# Runbook: orders-api incident")
 
 

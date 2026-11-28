@@ -545,3 +545,23 @@ def test_forget_removes_everything_about_a_run():
 
 def test_run_ids_are_unique():
     assert len({new_run_id() for _ in range(200)}) == 200
+
+
+# --- masking ---------------------------------------------------------------------
+
+
+def test_the_pre_processor_step_reports_how_many_values_were_masked():
+    log = (
+        LOG_WITH_PROBLEMS
+        + "\n2026-11-24T02:14:11.113Z INFO [orders-api] "
+        + "jane.doe@example.com signed in from 203.0.113.9"
+    )
+    runner, run_id = start_run(scripted_llm(), log)
+    run_to_end(runner, run_id, approve=["ISSUE-1"])
+
+    result = runner.result(run_id)
+
+    assert result.trace[0].output_summary == (
+        "5 lines read, 3 errors and warnings in 2 groups, 2 sensitive values masked"
+    )
+    assert result.preprocess.masked_counts == {"email addresses": 1, "IP addresses": 1}

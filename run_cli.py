@@ -20,6 +20,7 @@ from opspilot.errors import OpsPilotError
 from opspilot.graph import PipelineDeps
 from opspilot.llm import OpenRouterLLM
 from opspilot.logging_setup import configure_logging
+from opspilot.masking import describe_masking
 from opspilot.models import AgentStatus, AgentTrace, Role, RunResult, sort_by_severity
 from opspilot.pipeline import PipelineRunner, new_run_id
 from opspilot.samples import SAMPLES, SAMPLES_DIR
@@ -50,6 +51,7 @@ def print_report(result: RunResult) -> None:
     if result.preprocess is not None:
         for note in result.preprocess.notes:
             print(f"\nNote: {note}")
+        print(f"\nPrivacy: {describe_masking(result.preprocess.masked_counts)}")
     fixes = {fix.issue_id: fix for fix in result.remediations}
     print(f"\nISSUES ({len(result.issues)})")
     for issue in sort_by_severity(result.issues):

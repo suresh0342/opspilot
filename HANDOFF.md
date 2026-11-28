@@ -98,6 +98,19 @@ each fix has tests. The decisions are recorded in `DECISIONS.md`, rows 35 and up
 | Medium: the sign-in and cost limits were too easy to get around | A hash that is too weak is refused, only 2 password checks run at the same time, and all guests together get 40 live runs per hour (`opspilot/config.py`, `opspilot/auth.py`, `opspilot/quota.py`). |
 | Low (several) | Invisible characters are removed from all log and AI text. Errors are logged with their type and code location, never with their message. A failed run no longer says "no issues found". A run that fails before the AI answered does not cost a guest one of their 3 runs. A JIRA ticket that was created without a usable key is shown and audited as created. Audit entries are retried once. The history page asks the database less often. Errors that the classifier left out are listed on the Issues tab. The secret scan also reads commit messages. Duplicated helper code was merged, and the command line and `check_setup.py` got tests. |
 
+### After the build: masking, the Slack list and sessions after an update
+
+Three changes were made on 2026-11-28 after the review. Each was asked for or found by the owner
+while using the deployed app (`DECISIONS.md`, rows 49 to 51):
+
+- **Sensitive values are masked.** Before any other step, `opspilot/masking.py` replaces email
+  addresses, IP addresses, card numbers, passwords, keys and tokens in the log by placeholders
+  such as `[IP-1]` and `[SECRET]`. The LLM, Slack, JIRA and the database only get the masked
+  text, and the page shows how many values were masked. The limit: values are found by their
+  shape, so a name or a secret in the middle of a sentence stays as it is.
+- **The Slack summary lists every issue**, not only the three most severe.
+- **Open sessions start again after an update** of the running app, with a notice.
+
 ## 4. Verification results
 
 All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.16).
@@ -106,7 +119,7 @@ All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.1
 |-------|---------|--------|
 | Lint | `ruff check .` | All checks passed |
 | Format | `ruff format --check .` | All files already formatted |
-| Tests | `pytest` | 1,020 passed, fully offline (tests cannot open a network connection or read real credentials) |
+| Tests | `pytest` | 1,103 passed, fully offline (tests cannot open a network connection or read real credentials) |
 | Dependency scan | `pip-audit -r requirements.txt --no-deps` | No known vulnerabilities found |
 | Secret scan | `python scripts/secret_scan.py` | Passed for the working tree and the whole git history |
 | Clean clone | fresh `git clone`, new environment, the five CI steps | All pass (this is what GitHub Actions will run) |
@@ -143,6 +156,9 @@ Checked by hand in a browser (local server):
 - On the deployed app (2026-11-28, in Chrome): a full guest run. Live analysis of the first
   sample (359 lines, 7 issues, 2 critical), the approval gate, dry-run JIRA tickets and Slack
   message, all four result tabs, and Past incidents with the 3 stored runs (History "on").
+- Masking with the real models (command line, a made-up log with email addresses, IP addresses,
+  test card numbers, a database login, a bearer token and an API key): 12 values masked, none of
+  the originals anywhere in the output, and the issues were still found.
 - Every pinned package has a wheel for the Streamlit Community Cloud image (Linux, Python 3.12).
 
 ## 5. Models chosen

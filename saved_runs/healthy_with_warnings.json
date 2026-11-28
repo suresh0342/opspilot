@@ -112,7 +112,8 @@
     ],
     "total_groups": 7,
     "truncated": false,
-    "notes": []
+    "notes": [],
+    "masked_counts": {}
   },
   "issues": [
     {
@@ -383,7 +384,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "healthy_with_warnings.log (25,262 characters)",
-      "output_summary": "250 lines read, 20 errors and warnings in 7 groups",
+      "output_summary": "250 lines read, 20 errors and warnings in 7 groups, 0 sensitive values masked",
       "duration_ms": 0
     },
     {

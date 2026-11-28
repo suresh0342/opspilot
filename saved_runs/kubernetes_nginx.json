@@ -24,9 +24,9 @@
         "first_seen": "2026-11-24T09:12:28.514Z",
         "last_seen": "2026-11-24T09:31:15.763Z",
         "sample_lines": [
-          "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
-          "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
-          "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+          "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused",
+          "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused",
+          "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused"
         ]
       },
       {
@@ -38,9 +38,9 @@
         "first_seen": "24/Nov/2026:09:12:36 +0000",
         "last_seen": "24/Nov/2026:09:39:18 +0000",
         "sample_lines": [
-          "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19",
-          "10.42.1.29 - - [24/Nov/2026:09:12:51 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 654 0.002 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.002 502 43b363932850210d",
-          "10.42.1.35 - - [24/Nov/2026:09:13:20 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 939 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 651dbf7cc453a503"
+          "[IP-36] - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] [IP-4]:8080 157 0.005 502 a932f7052d3b0d19",
+          "[IP-39] - - [24/Nov/2026:09:12:51 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 654 0.002 [shop-checkout-8080] [] [IP-4]:8080 157 0.002 502 43b363932850210d",
+          "[IP-43] - - [24/Nov/2026:09:13:20 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 939 0.005 [shop-checkout-8080] [] [IP-4]:8080 157 0.005 502 651dbf7cc453a503"
         ]
       },
       {
@@ -52,9 +52,9 @@
         "first_seen": "24/Nov/2026:09:13:06 +0000",
         "last_seen": "24/Nov/2026:09:39:04 +0000",
         "sample_lines": [
-          "10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0",
-          "10.42.2.18 - - [24/Nov/2026:09:13:50 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 930 0.004 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.004 502 b6122959ba65652b",
-          "10.42.2.213 - - [24/Nov/2026:09:14:49 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 871 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 d9f3744ba50c02b5"
+          "[IP-41] - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] [IP-4]:8080 157 0.006 502 4de948b348e3d6e0",
+          "[IP-47] - - [24/Nov/2026:09:13:50 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\" 930 0.004 [shop-checkout-8080] [] [IP-4]:8080 157 0.004 502 b6122959ba65652b",
+          "[IP-23] - - [24/Nov/2026:09:14:49 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 871 0.005 [shop-checkout-8080] [] [IP-4]:8080 157 0.005 502 d9f3744ba50c02b5"
         ]
       },
       {
@@ -66,9 +66,9 @@
         "first_seen": "2026/11/24 09:12:36",
         "last_seen": "2026/11/24 09:38:05",
         "sample_lines": [
-          "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
-          "2026/11/24 09:13:35 [error] 31#31: *57177 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.3.234, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
-          "2026/11/24 09:14:34 [error] 31#31: *86723 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.216, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\""
+          "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-37], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:13:35 [error] 31#31: *57177 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-45], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:14:34 [error] 31#31: *86723 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-55], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout\", host: \"shop.example\""
         ]
       },
       {
@@ -80,9 +80,9 @@
         "first_seen": "2026/11/24 09:15:33",
         "last_seen": "2026/11/24 09:39:04",
         "sample_lines": [
-          "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
-          "2026/11/24 09:23:23 [error] 31#31: *66758 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.1.249, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
-          "2026/11/24 09:26:19 [error] 31#31: *83417 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.3.178, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\""
+          "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-63], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:23:23 [error] 31#31: *66758 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-131], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:26:19 [error] 31#31: *83417 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-156], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout/status\", host: \"shop.example\""
         ]
       },
       {
@@ -108,9 +108,9 @@
         "first_seen": "2026/11/24 09:16:02",
         "last_seen": "2026/11/24 09:38:05",
         "sample_lines": [
-          "2026/11/24 09:16:02 [error] 31#31: *56889 no live upstreams while connecting to upstream, client: 10.42.4.71, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
-          "2026/11/24 09:20:27 [error] 31#31: *78702 no live upstreams while connecting to upstream, client: 10.42.3.136, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
-          "2026/11/24 09:22:39 [error] 31#31: *84476 no live upstreams while connecting to upstream, client: 10.42.3.164, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\""
+          "2026/11/24 09:16:02 [error] 31#31: *56889 no live upstreams while connecting to upstream, client: [IP-67], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:20:27 [error] 31#31: *78702 no live upstreams while connecting to upstream, client: [IP-105], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\"",
+          "2026/11/24 09:22:39 [error] 31#31: *84476 no live upstreams while connecting to upstream, client: [IP-124], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout\", host: \"shop.example\""
         ]
       },
       {
@@ -136,9 +136,9 @@
         "first_seen": "2026/11/24 09:13:50",
         "last_seen": "2026/11/24 09:33:40",
         "sample_lines": [
-          "2026/11/24 09:13:50 [error] 31#31: *74772 no live upstreams while connecting to upstream, client: 10.42.1.28, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
-          "2026/11/24 09:18:14 [error] 31#31: *84747 no live upstreams while connecting to upstream, client: 10.42.1.65, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
-          "2026/11/24 09:29:15 [error] 31#31: *82668 no live upstreams while connecting to upstream, client: 10.42.1.62, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\""
+          "2026/11/24 09:13:50 [error] 31#31: *74772 no live upstreams while connecting to upstream, client: [IP-48], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:18:14 [error] 31#31: *84747 no live upstreams while connecting to upstream, client: [IP-84], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\"",
+          "2026/11/24 09:29:15 [error] 31#31: *82668 no live upstreams while connecting to upstream, client: [IP-182], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://shop-checkout-8080/api/checkout/status\", host: \"shop.example\""
         ]
       },
       {
@@ -220,9 +220,9 @@
         "first_seen": "2026-11-24T09:13:13Z",
         "last_seen": "2026-11-24T09:20:55Z",
         "sample_lines": [
-          "2026-11-24T09:13:13Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused",
-          "2026-11-24T09:15:25Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused",
-          "2026-11-24T09:20:55Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://10.42.5.21:8080/ready\": dial tcp 10.42.5.21:8080: connect: connection refused"
+          "2026-11-24T09:13:13Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://[IP-4]:8080/ready\": dial tcp [IP-4]:8080: connect: connection refused",
+          "2026-11-24T09:15:25Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://[IP-4]:8080/ready\": dial tcp [IP-4]:8080: connect: connection refused",
+          "2026-11-24T09:20:55Z Warning Unhealthy pod/checkout-7d9f8b6c5-x2kqp Readiness probe failed: Get \"http://[IP-4]:8080/ready\": dial tcp [IP-4]:8080: connect: connection refused"
         ]
       },
       {
@@ -277,7 +277,10 @@
     ],
     "total_groups": 19,
     "truncated": false,
-    "notes": []
+    "notes": [],
+    "masked_counts": {
+      "IP addresses": 582
+    }
   },
   "issues": [
     {
@@ -291,9 +294,9 @@
       ],
       "id": "ISSUE-1",
       "evidence_lines": [
-        "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
-        "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused",
-        "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+        "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused",
+        "2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused",
+        "2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused"
       ],
       "occurrences": 8,
       "first_seen": "2026-11-24T09:12:28.514Z",
@@ -304,7 +307,7 @@
       "category": "availability",
       "severity": "critical",
       "affected_service": "checkout",
-      "summary": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream 10.42.5.21:8080 and shop-checkout-8080, so checkout requests are failing for users.",
+      "summary": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream [IP-4]:8080 and shop-checkout-8080, so checkout requests are failing for users.",
       "group_ids": [
         "G2",
         "G3",
@@ -318,10 +321,10 @@
       ],
       "id": "ISSUE-2",
       "evidence_lines": [
-        "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19",
-        "10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0",
-        "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"",
-        "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"",
+        "[IP-36] - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] [IP-4]:8080 157 0.005 502 a932f7052d3b0d19",
+        "[IP-41] - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] [IP-4]:8080 157 0.006 502 4de948b348e3d6e0",
+        "2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-37], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout\", host: \"shop.example\"",
+        "2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-63], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout/status\", host: \"shop.example\"",
         "2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
       ],
       "occurrences": 169,
@@ -398,7 +401,7 @@
   "remediations": [
     {
       "issue_id": "ISSUE-1",
-      "root_cause_hypothesis": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at 10.43.12.7:6379.",
+      "root_cause_hypothesis": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at [IP-34]:6379.",
       "fix_steps": [
         "Check that the redis-master pod is running and ready with kubectl get pods -n shop, and review its logs.",
         "If redis-master is not running, restore it first and confirm it listens on port 6379 with its Service endpoints populated.",
@@ -410,11 +413,11 @@
     },
     {
       "issue_id": "ISSUE-2",
-      "root_cause_hypothesis": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at 10.42.5.21:8080 and returns 502.",
+      "root_cause_hypothesis": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at [IP-4]:8080 and returns 502.",
       "fix_steps": [
         "Check the crash reason for checkout-7d9f8b6c5-x2kqp with kubectl logs --previous in namespace shop.",
         "Resolve the Redis connection failure first, since the checkout startup errors point to it.",
-        "Confirm the checkout pod reaches Ready and the upstream 10.42.5.21:8080 answers, then check nginx error logs for connection refused messages.",
+        "Confirm the checkout pod reaches Ready and the upstream [IP-4]:8080 answers, then check nginx error logs for connection refused messages.",
         "Watch the 502 rate on the shop-checkout-8080 upstream drop to zero after the pod is Ready."
       ],
       "rationale": "A crashing checkout pod leaves nginx with no reachable upstream, so making the pod start successfully should restore the 502 responses.",
@@ -459,7 +462,7 @@
   ],
   "runbook": {
     "title": "Checkout outage from Redis connection failures and worker-3 disk pressure evicting pods",
-    "markdown": "# Checkout outage from Redis connection failures and worker-3 disk pressure evicting pods\n\nGenerated by OpsPilot from `kubernetes_nginx.log`: 5 issues (2 critical, 2 high, 1 medium).\n\n**Overview:** The checkout service cannot start because it cannot connect to redis-master on port 6379, so nginx returns 502 errors for checkout requests. Worker-3 has disk pressure, failed image garbage collection and evicted pods, including redis-master-0 and some catalog and report-worker pods. This runbook restores Redis and checkout first, then clears the node disk pressure and verifies recovery.\n\n## 1. Stabilise\n\n- [ ] Check that redis-master-0 is running and ready with kubectl get pods -n shop and review its logs\n- [ ] Confirm the checkout pod checkout-7d9f8b6c5-x2kqp crash reason with kubectl logs --previous -n shop\n- [ ] Cordon worker-3 with kubectl cordon worker-3 so no new pods are scheduled onto it while disk is cleared\n\n## 2. Fix root causes\n\n- [ ] ISSUE-1: if redis-master is not running, restore it and confirm it listens on port 6379 with populated Service endpoints\n- [ ] ISSUE-4: free disk space on worker-3 without deleting data so the disk-pressure taint is removed from the node\n- [ ] ISSUE-3: check disk usage on worker-3 and remove unused images or temporary files only after confirming they are not needed\n- [ ] ISSUE-4: review redis-master anti-affinity rules with the owner before changing them and do not delete the PersistentVolumeClaim\n- [ ] ISSUE-2: restart the checkout deployment once Redis accepts connections and the checkout pod can start\n\n## 3. Verify\n\n- [ ] Confirm the Service redis-master has endpoints with kubectl get endpoints redis-master -n shop and test connectivity from a checkout pod\n- [ ] Confirm the checkout pod reaches Ready and upstream 10.42.5.21:8080 answers, then check nginx logs for connection refused errors\n- [ ] Confirm the node condition on worker-3 returns to normal with kubectl describe node worker-3 and then uncordon it\n- [ ] Confirm redis-master-0 is scheduled and Running with kubectl get pod redis-master-0 -n shop\n- [ ] ISSUE-5: confirm catalog and report-worker pods are Running and watch for new Evicted events\n\n## 4. Prevent recurrence\n\n- [ ] ISSUE-5: set ephemeral-storage requests and limits on the catalog and report-worker deployments\n- [ ] ISSUE-3: add disk usage alerts for worker nodes and review image garbage collection thresholds\n- [ ] ISSUE-1: add a readiness check and alert for Redis connectivity from the checkout service\n\n## Issues covered\n\n- ISSUE-1 (critical): checkout: startup fails, cannot connect to redis-master on port 6379\n- ISSUE-2 (critical): checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors\n- ISSUE-3 (high): worker-3: node disk pressure and failed image garbage collection\n- ISSUE-4 (high): redis-master-0: pod evicted and cannot be scheduled\n- ISSUE-5 (medium): catalog and report-worker pods evicted for ephemeral-storage pressure\n"
+    "markdown": "# Checkout outage from Redis connection failures and worker-3 disk pressure evicting pods\n\nGenerated by OpsPilot from `kubernetes_nginx.log`: 5 issues (2 critical, 2 high, 1 medium).\n\n**Overview:** The checkout service cannot start because it cannot connect to redis-master on port 6379, so nginx returns 502 errors for checkout requests. Worker-3 has disk pressure, failed image garbage collection and evicted pods, including redis-master-0 and some catalog and report-worker pods. This runbook restores Redis and checkout first, then clears the node disk pressure and verifies recovery.\n\n## 1. Stabilise\n\n- [ ] Check that redis-master-0 is running and ready with kubectl get pods -n shop and review its logs\n- [ ] Confirm the checkout pod checkout-7d9f8b6c5-x2kqp crash reason with kubectl logs --previous -n shop\n- [ ] Cordon worker-3 with kubectl cordon worker-3 so no new pods are scheduled onto it while disk is cleared\n\n## 2. Fix root causes\n\n- [ ] ISSUE-1: if redis-master is not running, restore it and confirm it listens on port 6379 with populated Service endpoints\n- [ ] ISSUE-4: free disk space on worker-3 without deleting data so the disk-pressure taint is removed from the node\n- [ ] ISSUE-3: check disk usage on worker-3 and remove unused images or temporary files only after confirming they are not needed\n- [ ] ISSUE-4: review redis-master anti-affinity rules with the owner before changing them and do not delete the PersistentVolumeClaim\n- [ ] ISSUE-2: restart the checkout deployment once Redis accepts connections and the checkout pod can start\n\n## 3. Verify\n\n- [ ] Confirm the Service redis-master has endpoints with kubectl get endpoints redis-master -n shop and test connectivity from a checkout pod\n- [ ] Confirm the checkout pod reaches Ready and upstream \\[IP-4\\]:8080 answers, then check nginx logs for connection refused errors\n- [ ] Confirm the node condition on worker-3 returns to normal with kubectl describe node worker-3 and then uncordon it\n- [ ] Confirm redis-master-0 is scheduled and Running with kubectl get pod redis-master-0 -n shop\n- [ ] ISSUE-5: confirm catalog and report-worker pods are Running and watch for new Evicted events\n\n## 4. Prevent recurrence\n\n- [ ] ISSUE-5: set ephemeral-storage requests and limits on the catalog and report-worker deployments\n- [ ] ISSUE-3: add disk usage alerts for worker nodes and review image garbage collection thresholds\n- [ ] ISSUE-1: add a readiness check and alert for Redis connectivity from the checkout service\n\n## Issues covered\n\n- ISSUE-1 (critical): checkout: startup fails, cannot connect to redis-master on port 6379\n- ISSUE-2 (critical): checkout: pods in CrashLoopBackOff, service unavailable behind nginx 502 errors\n- ISSUE-3 (high): worker-3: node disk pressure and failed image garbage collection\n- ISSUE-4 (high): redis-master-0: pod evicted and cannot be scheduled\n- ISSUE-5 (medium): catalog and report-worker pods evicted for ephemeral-storage pressure\n"
   },
   "approval": {
     "approved_issue_ids": [
@@ -653,7 +656,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused\n2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused\n2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp 10.43.12.7:6379: connect: connection refused"
+                    "text": "2026-11-24T09:12:28.514Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused\n2026-11-24T09:13:04.490Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused\n2026-11-24T09:13:57.471Z FATAL [checkout] startup failed: cannot connect to redis at redis-master.shop.svc.cluster.local:6379: dial tcp [IP-34]:6379: connect: connection refused"
                   }
                 ]
               },
@@ -674,7 +677,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at 10.43.12.7:6379. (confidence: 75%)"
+                    "text": "Most likely redis-master is down or not accepting connections on port 6379, since the checkout service gets connection refused at startup to redis-master.shop.svc.cluster.local at [IP-34]:6379. (confidence: 75%)"
                   }
                 ]
               },
@@ -822,7 +825,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream 10.42.5.21:8080 and shop-checkout-8080, so checkout requests are failing for users."
+                    "text": "The checkout pod checkout-7d9f8b6c5-x2kqp is in a CrashLoopBackOff with growing restart back-off, and readiness probes fail. nginx returns 502 for checkout API calls and reports connection refused and no live upstreams for upstream [IP-4]:8080 and shop-checkout-8080, so checkout requests are failing for users."
                   }
                 ]
               },
@@ -986,7 +989,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "10.42.4.12 - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.005 502 a932f7052d3b0d19\n10.42.4.73 - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] 10.42.5.21:8080 157 0.006 502 4de948b348e3d6e0\n2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.4.211, server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout\", host: \"shop.example\"\n2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: 10.42.2.133, server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://10.42.5.21:8080/api/checkout/status\", host: \"shop.example\"\n2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
+                    "text": "[IP-36] - - [24/Nov/2026:09:12:36 +0000] \"POST /api/checkout HTTP/1.1\" 502 157 \"-\" \"okhttp/5.1.0\" 391 0.005 [shop-checkout-8080] [] [IP-4]:8080 157 0.005 502 a932f7052d3b0d19\n[IP-41] - - [24/Nov/2026:09:13:06 +0000] \"GET /api/checkout/status HTTP/1.1\" 502 157 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 19_1)\" 570 0.006 [shop-checkout-8080] [] [IP-4]:8080 157 0.006 502 4de948b348e3d6e0\n2026/11/24 09:12:36 [error] 31#31: *84562 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-37], server: shop.example, request: \"POST /api/checkout HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout\", host: \"shop.example\"\n2026/11/24 09:15:33 [error] 31#31: *94118 connect() failed (111: Connection refused) while connecting to upstream, client: [IP-63], server: shop.example, request: \"GET /api/checkout/status HTTP/1.1\", upstream: \"http://[IP-4]:8080/api/checkout/status\", host: \"shop.example\"\n2026-11-24T09:12:30Z kubelet[2231]: E1124 09:12:30.765000 2231 pod_workers.go:1298] \"Error syncing pod, skipping\" err=\"failed to \\\"StartContainer\\\" for \\\"checkout\\\" with CrashLoopBackOff: \\\"back-off 10s restarting failed container=checkout pod=checkout-7d9f8b6c5-x2kqp_shop(5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15)\\\"\" pod=\"shop/checkout-7d9f8b6c5-x2kqp\" podUID=\"5b1e7c2a-9d04-4f6b-8a31-2c7e9f0b6d15\""
                   }
                 ]
               },
@@ -1007,7 +1010,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at 10.42.5.21:8080 and returns 502. (confidence: 70%)"
+                    "text": "Most likely the checkout pod checkout-7d9f8b6c5-x2kqp crashes at startup because of its Redis dependency (ISSUE-1), so nginx has no live upstream at [IP-4]:8080 and returns 502. (confidence: 70%)"
                   }
                 ]
               },
@@ -1062,7 +1065,7 @@
                         "content": [
                           {
                             "type": "text",
-                            "text": "Confirm the checkout pod reaches Ready and the upstream 10.42.5.21:8080 answers, then check nginx error logs for connection refused messages."
+                            "text": "Confirm the checkout pod reaches Ready and the upstream [IP-4]:8080 answers, then check nginx error logs for connection refused messages."
                           }
                         ]
                       }
@@ -1209,7 +1212,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "kubernetes_nginx.log (77,728 characters)",
-      "output_summary": "386 lines read, 209 errors and warnings in 19 groups",
+      "output_summary": "386 lines read, 209 errors and warnings in 19 groups, 582 sensitive values masked",
       "duration_ms": 3
     },
     {

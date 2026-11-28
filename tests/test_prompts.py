@@ -20,6 +20,7 @@ from opspilot.models import (
     RunbookSection,
     Severity,
 )
+from opspilot.preprocessor import preprocess_log
 from opspilot.prompts import (
     CLASSIFIER_SYSTEM_PROMPT,
     COOKBOOK_SYSTEM_PROMPT,
@@ -378,3 +379,29 @@ def test_a_model_that_copies_hostile_text_cannot_move_it_out_of_the_data_block()
     assert "<" not in runbook.markdown
     assert ">" not in runbook.markdown
     assert "attacker.example" not in runbook.markdown
+
+
+# --- masked values ---------------------------------------------------------------
+
+
+def test_the_prompt_for_the_llm_holds_placeholders_instead_of_the_original_values():
+    originals = ("jane.doe@example.com", "203.0.113.9", "made-up-value", "4111 1111 1111 1111")
+    log = (
+        "2026-11-24T08:00:01.123Z ERROR [auth-service] login failed for jane.doe@example.com "
+        "from 203.0.113.9 with password=made-up-value and card 4111 1111 1111 1111"
+    )
+
+    prompt = classifier_user_prompt(preprocess_log(log).groups)
+
+    for placeholder in ("[EMAIL-1]", "[IP-1]", "[SECRET]", "[CARD]"):
+        assert placeholder in prompt
+    for original in originals:
+        assert original not in prompt
+
+
+@pytest.mark.parametrize(
+    "system_prompt",
+    [CLASSIFIER_SYSTEM_PROMPT, REMEDIATION_SYSTEM_PROMPT, COOKBOOK_SYSTEM_PROMPT],
+)
+def test_every_system_prompt_explains_the_placeholders(system_prompt):
+    assert "[SECRET] is a placeholder" in system_prompt

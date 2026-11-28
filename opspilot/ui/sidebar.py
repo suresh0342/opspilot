@@ -4,6 +4,7 @@ import streamlit as st
 
 from opspilot import auth
 from opspilot.errors import UploadError
+from opspilot.masking import MASKING_NOTICE
 from opspilot.models import Role
 from opspilot.samples import SAMPLES, get_sample
 from opspilot.ui.analysis import (
@@ -85,6 +86,7 @@ def _pick_source(role: Role) -> LogSource | None:
         type=[extension.lstrip(".") for extension in ALLOWED_EXTENSIONS],
         max_upload_size=megabytes,
     )
+    st.caption(MASKING_NOTICE)
     if uploaded is None:
         return None
     try:

@@ -156,6 +156,10 @@ class PreprocessResult(BaseModel):
     total_groups: int = Field(ge=0, description="Groups found before the size cap was applied")
     truncated: bool = Field(description="True when lines or groups were dropped to stay small")
     notes: list[str] = Field(default_factory=list, description="Friendly notes for the user")
+    masked_counts: dict[str, int] = Field(
+        default_factory=dict,
+        description="Sensitive values replaced by placeholders before anything else, per kind",
+    )
 
 
 # --------------------------------------------------------------------------

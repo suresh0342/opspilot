@@ -1,9 +1,12 @@
 """Tests for saved runs ("Replay saved run")."""
 
+import re
+
 import pytest
 
 from opspilot import replay
 from opspilot.models import AgentStatus, Severity
+from opspilot.preprocessor import preprocess_log
 from opspilot.replay import load_saved_run, save_run, saved_run_path
 from opspilot.samples import SAMPLES, Sample, get_sample, load_sample_text
 from opspilot.state import PIPELINE_STEPS
@@ -83,3 +86,13 @@ def test_saved_runs_show_both_paths_of_the_pipeline():
     assert healthy.jira_tickets == []
     skipped = {row.agent for row in healthy.trace if row.status is AgentStatus.SKIPPED}
     assert skipped == {"approval", "jira"}
+
+
+@pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.key)
+def test_committed_saved_run_is_masked_like_a_live_run(sample):
+    saved = load_saved_run(sample)
+
+    # The groups, the sample lines and the counts of masked values are those of a live run.
+    assert saved.preprocess == preprocess_log(load_sample_text(sample))
+    # No IP address of the sample log is left anywhere in the saved run.
+    assert not re.search(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\w)", saved.model_dump_json())

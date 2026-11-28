@@ -138,9 +138,9 @@
         "first_seen": "2026-11-24 02:42:30,552",
         "last_seen": "2026-11-24 03:05:30,943",
         "sample_lines": [
-          "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
-          "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)",
-          "ERROR 2026-11-24 03:05:30,943 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 3)"
+          "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
+          "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 2)",
+          "ERROR 2026-11-24 03:05:30,943 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 3)"
         ]
       },
       {
@@ -239,7 +239,10 @@
     ],
     "total_groups": 16,
     "truncated": false,
-    "notes": []
+    "notes": [],
+    "masked_counts": {
+      "IP addresses": 3
+    }
   },
   "issues": [
     {
@@ -299,10 +302,10 @@
       "id": "ISSUE-3",
       "evidence_lines": [
         "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)",
-        "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
+        "ERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 1)",
         "WARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms",
         "ERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)",
-        "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
+        "ERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
       ],
       "occurrences": 15,
       "first_seen": "2026-11-24 02:38:00,403",
@@ -1314,7 +1317,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)\nERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 1)\nWARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms\nERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)\nERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker 10.24.6.118 ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
+                    "text": "ERROR 2026-11-24 02:42:12,864 [[MuleRuntime].uber.10: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @26f21fce] [processor: transformCatalogFlow/processors/3; event: effcb2c9-6040-4bc8-a0b5-a8534a573d47] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 715 MB, streaming disabled)\nERROR 2026-11-24 02:42:30,552 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 1)\nWARN 2026-11-24 02:38:00,403 [[MuleRuntime].uber.08: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @bf238f9e] [processor: transformCatalogFlow/processors/3; event: 1f346b0d-d469-4d0a-88cf-ad9af7874d9c] org.mule.runtime.core.internal.util.MemoryMonitor: Heap usage at 87% (1783 MB of 2048 MB) after full GC, pause 2284 ms\nERROR 2026-11-24 02:54:12,094 [[MuleRuntime].uber.03: [inventory-events-api].transformCatalogFlow.CPU_INTENSIVE @9f2914ca] [processor: transformCatalogFlow/processors/3; event: a161660a-ad7d-41ae-a1a6-0114182a5d2e] org.mule.runtime.core.internal.exception.OnErrorPropagateHandler: java.lang.OutOfMemoryError: Java heap space while transforming catalog export (payload 662 MB, streaming disabled)\nERROR 2026-11-24 02:54:30,725 [worker-monitor] org.mule.runtime.module.launcher.WorkerMonitor: Worker [IP-1] ran out of memory; restarting application 'inventory-events-api' (restart count: 2)"
                   }
                 ]
               },
@@ -1537,7 +1540,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "integration_platform.log (80,634 characters)",
-      "output_summary": "359 lines read, 102 errors and warnings in 16 groups",
+      "output_summary": "359 lines read, 102 errors and warnings in 16 groups, 3 sensitive values masked",
       "duration_ms": 1
     },
     {

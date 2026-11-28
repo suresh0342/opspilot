@@ -33,8 +33,8 @@ There are two roles: a **guest** enters with one click, the **operator** signs i
 visitor picks a bundled sample or uploads a file in the side panel (`opspilot/ui/sidebar.py`). An
 upload is checked by `validate_upload` in `opspilot/uploads.py`. `start_live_run` in
 `opspilot/ui/analysis.py` hands the text to a `PipelineRunner` (`opspilot/pipeline.py`), which runs
-the graph built in `opspilot/graph.py`. First the Pre-processor (`preprocess_log`) groups repeated
-errors, without any AI. Then three agents call the LLM (the AI language model): the Log Classifier
+the graph built in `opspilot/graph.py`. First the Pre-processor (`preprocess_log`) masks sensitive values
+(`mask_sensitive_values` in `opspilot/masking.py`) and groups repeated errors, without any AI. Then three agents call the LLM (the AI language model): the Log Classifier
 Agent (`classify_issues`) turns the groups into issues, the Remediation Agent
 (`propose_remediations`) proposes a fix for each, and the Cookbook Agent (`write_runbook`) writes
 one runbook, a checklist for the engineer on call. If an issue is critical, the run pauses at the
@@ -273,6 +273,23 @@ write `from opspilot.models import Issue`.
 - **Why it is written this way:** system prompts hold rules only, never log text, and each ends with
   `SECURITY_RULES`. Log data enters only through `wrap_untrusted`, followed by a short reminder.
   `format_ids` repeats a value outside the data block only if it looks like one of our IDs.
+
+#### `opspilot/masking.py`
+- **Purpose:** replaces sensitive values in a log by placeholders, before any other step sees the
+  text. No LLM is used.
+- **New idea, masking:** hiding a value by putting a placeholder in its place. An email address
+  becomes `[EMAIL-1]`, and `password=...` becomes `password=[SECRET]`.
+- **Key parts:** `mask_sensitive_values` is the entry point. It returns a `MaskedText`: the masked
+  text and a count per kind (email addresses, IP addresses, card numbers, and passwords, keys and
+  tokens). The patterns are at the top of the file, in the order in which they are applied.
+  `_Masker` does the replacing for one log and remembers which address got which number, so the
+  same address is `[IP-3]` everywhere in that log. `_is_card_number` keeps order numbers and
+  timestamps from being taken for card numbers. `describe_masking` writes the sentence that the
+  page and the command line show.
+- **Why it is written this way:** masking is the first thing `preprocess_log` does, so there is
+  one place to check, and nothing after it can pass on an original value (decision 51). Numbered
+  placeholders keep the log useful: the LLM can still see that one address fails again and again.
+  Values are found by their shape, so a name or a secret in the middle of a sentence is not found.
 
 #### `opspilot/preprocessor.py`
 - **Purpose:** step 0 of the pipeline. It groups the repeated errors of a raw log, without an LLM.
@@ -543,7 +560,10 @@ The deployed app uses PostgreSQL. Tests use SQLite.
   `set_current_run`; `set_notice` and `pop_notice` (a one-time message); `reset_session`.
 - **Why it is written this way:** session state is stored on the server, so a visitor cannot edit
   their own role. Each session has its own `PipelineRunner`, so runs of different visitors are never
-  kept together.
+  kept together. After a push to GitHub the hosting platform loads new code into the running app.
+  `CODE_VERSION` is new for every such load. `start_over_if_code_changed` resets a session that
+  began with older code, and `forget_shared_objects` empties the caches, so old and new code are
+  never mixed (decision 50).
 
 #### `opspilot/ui/theme.py`
 - **Purpose:** the look of the app: one block of styles (`CSS`) and small HTML builders.
@@ -656,7 +676,7 @@ The three sample logs are synthetic (made up for the demo). `opspilot/samples.py
 ### 2.10 `tests/`
 
 A test is a small function that runs a piece of code and checks the result with `assert`. pytest
-runs every function whose name starts with `test_`. There are about 1,000 tests. Run them with
+runs every function whose name starts with `test_`. There are about 1,100 tests. Run them with
 `pytest` from the project folder. They need no settings and no network, thanks to four techniques:
 - **Fake LLM:** `FakeLLM` stands in for the real model. It is free and its answers are known.
 - **Mocked HTTP with respx:** respx intercepts the web requests made with httpx. The test states
@@ -696,6 +716,8 @@ runs every function whose name starts with `test_`. There are about 1,000 tests.
 - `tests/test_make_password_hash.py`: runs the script with a fake `getpass` function. The password
   is never printed, and the printed hash lets the operator sign in.
 - `tests/test_uploads.py`: every rejection rule of `validate_upload` and many hostile file names.
+- `tests/test_masking.py`: every kind of masked value, look-alikes that must be kept (versions,
+  clock times, order numbers), the numbering of addresses, and the speed on crafted text.
 - `tests/test_preprocessor.py`: each log format, logs in unfamiliar formats (indented lines, JSON
   lines, syslog, a Go panic, a Python traceback), the grouping, the limits, the speed, and that
   each bundled sample contains its planned incidents.
@@ -745,6 +767,12 @@ runs every function whose name starts with `test_`. There are about 1,000 tests.
 
 ## 3. Questions a judge might ask, and where the answer is
 
+- **Is sensitive data sent to the AI?** The log is masked first. `mask_sensitive_values`
+  (`opspilot/masking.py`) replaces email addresses, IP addresses, card numbers, passwords, keys
+  and tokens by placeholders, as the first step of `preprocess_log`. The LLM, Slack, JIRA and the
+  database only get the masked text, and the page shows how many values were masked. The masked
+  error lines do go to the LLM, because that is the analysis. Values are found by their shape,
+  so names and free text are not masked (`SECURITY.md`, section 6).
 - **Where is the role enforced?** Inside the functions that make the calls, so no caller can skip
   the check: `post_to_slack` in `opspilot/integrations/slack.py` and `dry_run_reason` (used by
   `create_ticket`) in `opspilot/integrations/jira.py`. `_role` in `opspilot/graph.py` treats any
@@ -833,6 +861,7 @@ runs every function whose name starts with `test_`. There are about 1,000 tests.
 - **Pinning:** fixing the exact version of a package or an action.
 - **Prompt injection:** text placed in the input to trick the AI into following it.
 - **Pydantic model:** a class that lists fields and types and checks every value.
+- **Masking:** replacing a sensitive value in an uploaded log by a placeholder such as `[IP-1]`.
 - **Redaction:** masking secrets in log lines.
 - **Runbook:** a checklist of steps for handling an incident.
 - **Signature:** a log message with its changing parts replaced by placeholders, used for grouping.

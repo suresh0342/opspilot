@@ -20,6 +20,7 @@ from streamlit.delta_generator import DeltaGenerator
 from opspilot import auth
 from opspilot.llm import LLM_NOT_CONFIGURED
 from opspilot.logging_setup import get_logger, log_event
+from opspilot.masking import describe_masking
 from opspilot.models import AgentStatus, AgentTrace, Role, RunResult
 from opspilot.pipeline import RunStatus, new_run_id
 from opspilot.replay import load_saved_run
@@ -297,9 +298,12 @@ def _render_welcome(intro_slot: DeltaGenerator) -> None:
 
 
 def _render_input_notes(result: RunResult) -> None:
-    """Tell the user when a file was only partly analysed or only partly understood."""
-    if result.preprocess is not None and result.preprocess.notes:
+    """Tell the user what was masked, and when a file was only partly analysed or understood."""
+    if result.preprocess is None:
+        return
+    if result.preprocess.notes:
         st.warning(" ".join(result.preprocess.notes))
+    st.caption(describe_masking(result.preprocess.masked_counts))
 
 
 def _result_so_far(run: CurrentRun | None) -> RunResult | None:

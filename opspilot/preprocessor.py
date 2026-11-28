@@ -2,15 +2,19 @@
 
 What happens here:
 
-1. Every line is parsed with regular expressions into a timestamp, a level,
+1. Sensitive values (email addresses, IP addresses, card numbers, passwords,
+   keys and tokens) are replaced by placeholders such as ``[IP-1]``. This is
+   done by ``opspilot/masking.py`` on the complete text, before anything else,
+   so no later step ever sees the original values.
+2. Every line is parsed with regular expressions into a timestamp, a level,
    a service and a message. Several common log layouts are supported. A line
    in an unknown layout is still searched for a level field and for error
    words, so that problems in unfamiliar logs are not missed.
-2. Lines that report a problem (WARN, ERROR, FATAL) are grouped by
+3. Lines that report a problem (WARN, ERROR, FATAL) are grouped by
    "signature": the message with its variable parts (numbers, IDs,
    addresses) replaced by placeholders. Ten thousand copies of the same
    error become one group with a count and a first/last seen time.
-3. The result is capped so that even a huge file produces a small, bounded
+4. The result is capped so that even a huge file produces a small, bounded
    input for the LLM.
 
 The log text is untrusted input. This module only reads it as data: it never
@@ -26,6 +30,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from http import HTTPStatus
 
+from opspilot.masking import mask_sensitive_values
 from opspilot.models import ErrorGroup, PreprocessResult, clean_text
 
 MAX_LINES = 20_000  # lines analysed; later lines are ignored
@@ -141,9 +146,14 @@ _WARN_HINT = re.compile(r"(?i)\bwarn(?:ing)?\b")
 # --------------------------------------------------------------------------
 _HEX = "[0-9a-fA-F]"
 _SIGNATURE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    # Placeholders written by the masking step, for example [IP-3]:8080 and
+    # [EMAIL-12]. Without these rules every address would start its own group.
+    (re.compile(r"\[IP-\d+\](?::\d+)?"), "<IP>"),
+    (re.compile(r"\[EMAIL-\d+\]"), "<EMAIL>"),
     # UUIDs such as 7f3c1e20-8a1b-11ef-9c5d-0242ac120002
     (re.compile(rf"\b{_HEX}{{8}}-{_HEX}{{4}}-{_HEX}{{4}}-{_HEX}{{4}}-{_HEX}{{12}}\b"), "<ID>"),
-    # IPv4 addresses, with an optional port
+    # IPv4 addresses, with an optional port (only seen when this function is
+    # used on text that was not masked)
     (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b"), "<IP>"),
     # Generated pod name endings such as -7d9f8b6c5-x2kqp
     (re.compile(r"-[a-z0-9]{8,10}-[a-z0-9]{5}(?![a-z0-9])"), "-<POD>"),
@@ -432,10 +442,12 @@ def preprocess_log(text: str) -> PreprocessResult:
         Counts per level and the groups of repeated problems, ordered by
         importance and named G1, G2, and so on.
     """
+    # Sensitive values are replaced first, so nothing below ever sees them.
+    masked = mask_sensitive_values(text)
     # A log can arrive with every line indented (pasted from a document, or
     # piped through another tool). The shared indentation is removed, so that
     # only real continuation lines, such as a stack trace, still start with a space.
-    text = textwrap.dedent(text)
+    text = textwrap.dedent(masked.text)
     all_lines = [line.rstrip()[:MAX_LINE_LENGTH] for line in text.splitlines() if line.strip()]
     lines = all_lines[:MAX_LINES]
     notes: list[str] = []
@@ -481,4 +493,5 @@ def preprocess_log(text: str) -> PreprocessResult:
         total_groups=len(groups),
         truncated=truncated,
         notes=notes,
+        masked_counts=masked.counts,
     )

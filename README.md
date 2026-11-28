@@ -32,6 +32,9 @@ The screenshots show a guest session that analyses the bundled sample `integrati
 - Analyse an uploaded `.log` or `.txt` file, or one of three bundled, synthetic sample logs.
 - A seven-step LangGraph pipeline: a pre-processor in plain Python, three LLM agents, a human
   approval gate, and two steps of plain code for JIRA and Slack.
+- Sensitive values are masked first. Email addresses, IP addresses, card numbers, passwords, keys
+  and tokens become placeholders such as `[IP-1]` and `[SECRET]` before the log reaches the LLM,
+  Slack, JIRA or the database.
 - Live agent trace: every step shows its status, a one-line input and output summary and its time.
 - Issues with a category, a severity, the affected service and evidence lines copied from the log.
 - For each issue: a root cause hypothesis, ordered fix steps, a rationale and a confidence value.
@@ -148,7 +151,7 @@ python scripts/generate_saved_runs.py       # re-records the saved runs (three r
   each model gets one tiny request, and Slack gets an empty message that a live webhook rejects
   without posting. `python check_setup.py --live` also posts one Slack test message and creates
   one JIRA test ticket with the label `opspilot-test`.
-- **Tests.** There are about 1,000 tests. They are fully offline: `tests/conftest.py` blocks
+- **Tests.** There are about 1,100 tests. They are fully offline: `tests/conftest.py` blocks
   every network connection and hides the real `.env` and environment variables from the tests.
 - **CI.** `.github/workflows/ci.yml` runs the lint, the formatting check, the tests, `pip-audit`
   and the secret scan on every push to `main` and on every pull request. Status on 2026-11-28:
@@ -159,8 +162,10 @@ python scripts/generate_saved_runs.py       # re-records the saved runs (three r
 
 ## How the agents work
 
-**Step 0: Pre-processor** (`opspilot/preprocessor.py`, no LLM). It parses every line with regular
-expressions. It knows Mule/log4j lines, two generic "time, level, [service], message" layouts,
+**Step 0: Pre-processor** (`opspilot/preprocessor.py`, no LLM). It first replaces sensitive values
+(email addresses, IP addresses, card numbers, passwords, keys and tokens) by placeholders such as
+`[IP-1]` and `[SECRET]`. That code is in `opspilot/masking.py`. Then it parses every line with
+regular expressions. It knows Mule/log4j lines, two generic "time, level, [service], message" layouts,
 Kubernetes events, kubelet lines and nginx access and error logs. A line in any other format gets
 its level from a level field (`"level":"error"` in JSON logs, `level=warn` in key=value logs) or
 from error words such as `error`, `failed` or `panic`. Warning, error and fatal lines are grouped
@@ -234,6 +239,9 @@ roles are enforced inside the functions that call Slack and JIRA (`post_to_slack
 
 - Secrets come from environment variables, a git-ignored `.env` file or Streamlit secrets. They
   are never logged, and every log line passes a filter that masks secrets.
+- Sensitive values in an uploaded log are masked before anything else (`opspilot/masking.py`). The
+  LLM, Slack, JIRA and the database only get the masked text, and the page shows how many values
+  were masked.
 - Log content is untrusted. It enters a prompt only as JSON inside a marked data block
   (`wrap_untrusted`), and every system prompt ends with the same security rules.
 - The LLM has no tools. It cannot decide whether, where or what to send. Plain code calls Slack
@@ -279,7 +287,8 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
 ## Limitations
 
 - Sign-in state and run state live in server memory, tied to the Streamlit browser session. A
-  page reload signs you out and drops a run that is in progress. So does a server restart.
+  page reload signs you out and drops a run that is in progress. So does a server restart, and so
+  does an update of the app: open sessions then start again with a short notice.
 - The guest limit of 3 runs and the sign-in lockout are counted per browser session, and a new
   session starts from zero. The budget of 40 live guest runs per hour is shared by all guests and
   caps the LLM cost, but it is kept in memory and starts again when the server restarts.
@@ -289,8 +298,10 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
   if the first request succeeded but its answer was lost.
 - LLM answers vary between runs. The same log can give a different number of issues, different
   wording or a different severity.
-- Sample lines from the uploaded log are sent to the LLM provider through OpenRouter. They are
-  not anonymised first. Do not upload logs that contain secrets or personal data.
+- Sample lines from the uploaded log are sent to the LLM provider through OpenRouter, after
+  masking. The masking finds values by their shape. A person's name, a host name or a secret in
+  the middle of a sentence is not masked, so do not upload real production logs to the public
+  demo.
 - Guests can read the stored history of operator runs: file name, issue titles, root causes and
   ticket keys. Their dry-run previews also show the JIRA project key.
 - The history stores a summary and the issues, not the runbook or the fix steps. The audit log
@@ -308,7 +319,8 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
   session does not reset the limits.
 - More than one operator account, and a password reset.
 - A check for an existing ticket before a retry, to rule out duplicates.
-- Mask secrets and personal data in log lines before they are sent to the LLM.
+- Masking by meaning as well as by shape (names, host names), for example with a data loss
+  prevention service.
 - Schema migrations with a tool such as Alembic, an audit log page, the runbook stored with each
   incident, and more log formats (for example the service and time fields of JSON logs).
 
@@ -324,6 +336,7 @@ opspilot/
   state.py                 Graph state and the list of pipeline steps
   graph.py                 The LangGraph state machine
   pipeline.py              PipelineRunner: starts, pauses and resumes runs
+  masking.py               Replaces sensitive values in a log by placeholders
   preprocessor.py          Step 0: parses and groups log lines
   prompts.py               All prompt text
   llm.py                   OpenRouter client, fallback model, validate and retry

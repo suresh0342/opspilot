@@ -16,6 +16,7 @@ from opspilot import auth
 from opspilot.config import PROJECT_ROOT
 from opspilot.errors import LLMUnavailableError
 from opspilot.graph import UNRECOGNISED_LOG
+from opspilot.masking import MASKING_NOTICE
 from opspilot.models import Role
 from opspilot.pipeline import PipelineRunner
 from opspilot.quota import GUEST_RUNS_PER_HOUR
@@ -352,7 +353,7 @@ def test_an_upload_in_an_unfamiliar_format_is_analysed_with_a_warning(monkeypatc
     app = AppTest.from_file(APP_FILE, default_timeout=30).run()
     enter_as_guest(app)
     log = (
-        "Nov 24 08:00:01 host-1 app[77]: connection to db failed\n"
+        "Nov 24 08:00:01 host-1 app[77]: connection to db at 10.0.0.5 failed\n"
         "Nov 24 08:00:02 host-1 app[77]: disk error on /dev/sda\n"
         + "Nov 24 08:00:03 host-1 app[77]: request served\n"
         * 5
@@ -367,6 +368,11 @@ def test_an_upload_in_an_unfamiliar_format_is_analysed_with_a_warning(monkeypatc
     assert any("does not recognise the format of 5 of 7 lines" in w.value for w in app.warning)
     # The error group that the classifier left out is still shown to the user.
     assert "Errors that are not part of an issue (1 group)" in [e.label for e in app.expander]
+    # The page says that sensitive values are masked, and how many were.
+    text = page_text(app)
+    assert MASKING_NOTICE in text
+    assert "1 sensitive value masked before the AI saw this log (IP addresses: 1)." in text
+    assert "10.0.0.5" not in text
     clear_caches()
 
 
@@ -438,6 +444,51 @@ def test_nothing_is_drawn_while_tickets_and_messages_are_being_sent(monkeypatch,
     assert not app.exception
     assert app.session_state["current_run"].result.slack is not None  # the run went to the end
     assert drawn_while_sending == []
+
+
+# --- the app's code is replaced while sessions are open (a new deployment) ----------------
+
+
+def test_a_session_from_before_an_update_starts_again_with_a_notice(app, monkeypatch):
+    enter_as_guest(app)
+    run_first_sample(app)
+    assert "current_run" in app.session_state
+    # The hosting platform loads the new code: this module gets a new version value.
+    monkeypatch.setattr(session_module, "CODE_VERSION", "version-of-the-new-code")
+
+    app.run()
+
+    assert not app.exception
+    assert app.session_state["auth"].role is None  # back on the landing screen
+    assert "current_run" not in app.session_state
+    assert "runner" not in app.session_state  # the old pipeline is gone
+    assert any("was updated" in warning.value for warning in app.warning)
+    # The notice is shown once, and the visitor can simply enter again.
+    enter_as_guest(app)
+    assert app.session_state["auth"].role is Role.GUEST
+    assert not any("was updated" in warning.value for warning in app.warning)
+
+
+def test_a_session_that_began_before_this_check_existed_starts_again_too(app):
+    enter_as_guest(app)
+    del app.session_state["code_version"]  # as left behind by code without the check
+
+    app.run()
+
+    assert app.session_state["auth"].role is None
+    assert any("was updated" in warning.value for warning in app.warning)
+
+
+def test_a_new_session_sees_no_update_notice(app):
+    assert app.session_state["code_version"] == session_module.CODE_VERSION
+    assert not app.warning
+
+
+def test_shared_objects_are_rebuilt_after_they_were_forgotten():
+    before = session_module.get_guest_run_budget()
+    assert session_module.get_guest_run_budget() is before  # reused while the code is the same
+    session_module.forget_shared_objects()
+    assert session_module.get_guest_run_budget() is not before
 
 
 def test_sign_out_returns_to_the_landing_screen_and_forgets_the_run(app):

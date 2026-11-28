@@ -56,6 +56,7 @@ from opspilot.models import (
 )
 from opspilot.preprocessor import PROBLEM_LEVELS, health_unknown, preprocess_log
 from opspilot.state import PipelineState
+from opspilot.wording import plural
 
 logger = get_logger(__name__)
 
@@ -186,9 +187,10 @@ def _preprocess_step(state: PipelineState) -> StepResult:
         # "no issues" would be a false all-clear, so the run stops with an explanation.
         raise UploadError(UNRECOGNISED_LOG)
     problem_lines = sum(result.level_counts.get(level, 0) for level in PROBLEM_LEVELS)
+    masked = sum(result.masked_counts.values())
     summary = (
         f"{result.total_lines:,} lines read, {problem_lines:,} errors and warnings "
-        f"in {result.total_groups} groups"
+        f"in {result.total_groups} groups, {plural(masked, 'sensitive value')} masked"
     )
     if result.truncated:
         summary += " (large input: only part of it is analysed)"

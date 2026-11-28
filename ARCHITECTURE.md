@@ -100,7 +100,7 @@ flowchart LR
     subgraph core["Pipeline"]
         runner["PipelineRunner: pipeline.py"]
         lgraph["LangGraph graph: graph.py"]
-        pre["Pre-processor: preprocessor.py"]
+        pre["Pre-processor: masking.py, preprocessor.py"]
         llmagents["LLM agents: classifier, remediation, cookbook"]
         codeagents["Code agents: jira_agent, notifier"]
         llm["LLM client: llm.py"]
@@ -461,6 +461,7 @@ boundary has its own defence.
 | Boundary | Risk | What the code does | Where |
 |----------|------|--------------------|-------|
 | Upload | Wrong file type, very large or binary file, hostile file name | Checks in this order: the extension is `.log` or `.txt`, the file is not empty, the size is within the limit of the role, no NUL bytes, valid UTF-8, not only blank space. The file name keeps only its last path part, loses control and invisible characters and is cut to 120 characters. Error messages never repeat the name or the content. | `opspilot/uploads.py` |
+| Masking | Sensitive values in a log (email addresses, IP addresses, card numbers, passwords, keys, tokens) reach the model provider, Slack, JIRA or the database | The first thing `preprocess_log` does is to replace them in the complete text by placeholders such as `[IP-1]` and `[SECRET]`. The same address gets the same number within one log. No later step sees the original text, and the raw log is dropped from the graph state after this step. The patterns use bounded repeats, so a crafted line cannot make them slow. Values are found by shape only, so names and free text are not masked. | `opspilot/masking.py` |
 | Pre-processing | A line that makes parsing slow, a huge input, a format that hides errors | Simple patterns, anchored at the start of the line, with parts that cannot overlap. Limits: 20,000 lines, 2,000 characters per line, 40 groups, 3 sample lines of 500 characters per group, 80 characters for a service name, 40 for a timestamp and 32,000 characters for all groups together. Log text is only read as data. A line in an unknown format is still searched for a level field and for error words. A file in which nothing is found and most lines are not understood stops the run (`health_unknown`), so it is never reported as healthy. | `opspilot/preprocessor.py`, `opspilot/graph.py` |
 | Prompt | Prompt injection: log text that tries to instruct the model | System prompts contain rules only, and each one ends with `SECURITY_RULES`. Data enters only through `wrap_untrusted`: JSON between `untrusted_log_data` tags, with every angle bracket written as a JSON unicode escape, so the data cannot close the block. A reminder of the task follows the data. Only the fields a model needs are sent. IDs that are repeated outside the block pass `format_ids`. | `opspilot/prompts.py`, `opspilot/safety.py` |
 | LLM answer | Invented values, extra fields, hostile or very long text | Strict JSON schema at the provider. Pydantic models with `extra="forbid"` and enums for severity and category. `clean_text` removes control characters and invisible characters (zero-width, text direction) and limits text to 160, 500 or 1,500 characters. Evidence lines, counts and timestamps are copied by code from the pre-processor, never written by the LLM. | `opspilot/models.py`, `opspilot/agents/` |
@@ -577,7 +578,7 @@ The rest of the code asks the settings object simple questions: `llm_configured`
 
 ## Testing strategy
 
-The suite has about 1,000 tests and runs with `pytest` in a few seconds. It is fully offline.
+The suite has about 1,100 tests and runs with `pytest` in a few seconds. It is fully offline.
 
 **Safety nets** (`tests/conftest.py`, applied to every test automatically):
 

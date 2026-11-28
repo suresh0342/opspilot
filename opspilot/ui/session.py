@@ -10,6 +10,7 @@ alive between those re-runs:
 """
 
 import logging
+import uuid
 from dataclasses import dataclass, field
 
 import streamlit as st
@@ -29,6 +30,46 @@ logger = get_logger(__name__)
 
 PAGE_ANALYSE = "Analyse"
 PAGE_HISTORY = "Past incidents"
+
+# The hosting platform replaces the code of a running app after every push to
+# GitHub: Streamlit then loads all modules again, while the server process, the
+# caches and the browser sessions stay alive. This value is new every time this
+# module is loaded, so it tells one version of the code from the next.
+CODE_VERSION = uuid.uuid4().hex
+_CODE_VERSION_KEY = "code_version"
+
+
+def forget_shared_objects() -> None:
+    """Empty Streamlit's caches, so that nothing built by older code is reused."""
+    st.cache_resource.clear()
+    st.cache_data.clear()
+
+
+# Runs once for every load of this module, which means once for every version
+# of the code: before the new code builds its own settings, LLM client and
+# database access.
+forget_shared_objects()
+
+
+def start_over_if_code_changed() -> bool:
+    """Start this browser session again if the app's code was replaced since it began.
+
+    A session that began with older code still holds objects made by that code,
+    for example its pipeline runner. It would keep running the old pipeline and
+    show wrong values wherever old and new objects are compared. So everything
+    the session remembers is dropped, and the visitor starts again.
+
+    Returns:
+        True when an existing session was reset (the caller tells the visitor).
+    """
+    if st.session_state.get(_CODE_VERSION_KEY) == CODE_VERSION:
+        return False
+    # A brand-new session has nothing stored yet. Anything else was put there
+    # by other code than the code that is running now.
+    began_with_other_code = len(st.session_state) > 0
+    st.session_state.clear()
+    st.session_state[_CODE_VERSION_KEY] = CODE_VERSION
+    return began_with_other_code
 
 
 @dataclass

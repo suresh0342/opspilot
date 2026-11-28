@@ -24,6 +24,7 @@ from opspilot.ui.session import (
     pop_notice,
     reset_session,
     set_notice,
+    start_over_if_code_changed,
 )
 from opspilot.ui.sidebar import render_sidebar
 from opspilot.ui.theme import inject_css
@@ -34,11 +35,14 @@ SESSION_EXPIRED = (
     f"Your operator session expired after {auth.SESSION_TIMEOUT_SECONDS // 60} minutes "
     "without activity."
 )
+APP_UPDATED = "OpsPilot was updated while you were using it. Your session has started again."
 UNEXPECTED_ERROR = "Something went wrong on our side. Please reload the page and try again."
 
 
 def main() -> None:
     """Show the landing screen or the app, depending on the sign-in state."""
+    if start_over_if_code_changed():
+        set_notice(APP_UPDATED)
     get_settings()  # loads and validates the configuration once per server start
     session = auth_session()
 

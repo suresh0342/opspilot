@@ -127,7 +127,9 @@ def test_landing_screen_offers_guest_and_operator_sign_in(app):
     assert not app.exception
     assert [item.label for item in app.button] == ["Continue as guest", "Sign in"]
     assert [field.label for field in app.text_input] == ["Username", "Password"]
-    assert "Try it in 30 seconds" in page_text(app)
+    text = page_text(app)
+    assert "Try it in 30 seconds" in text
+    assert "Sensitive data masked" in text  # one of the pills under the headline
     assert app.session_state["auth"].role is None
 
 
@@ -137,6 +139,12 @@ def test_guest_enters_with_one_click_and_sees_the_pipeline(app):
     assert app.session_state["auth"].role is Role.GUEST
     text = page_text(app)
     assert "Log Classifier Agent" in text  # the idle agent pipeline is shown
+    assert "Masks sensitive values, then groups repeated errors" in text  # the Pre-processor line
+    # After sign-in there are two quick-start buttons, but no three-step guide any more.
+    assert "Quick start" in text
+    assert "Try it in 30 seconds" not in text
+    assert "Continue as guest" not in text
+    assert {"quick_start_run", "quick_start_replay"} <= {item.key for item in app.button}
     assert "3 of 3 live analyses left" in text
     assert "dry run" in text  # Slack and JIRA status for a guest
 

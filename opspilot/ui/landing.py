@@ -22,6 +22,7 @@ HERO_HTML = (
     '<span class="op-chip">7-step agent pipeline</span>'
     '<span class="op-chip">Live agent trace</span>'
     '<span class="op-chip">Human approval gate</span>'
+    '<span class="op-chip">Sensitive data masked</span>'
     '<span class="op-chip">Slack and JIRA with dry-run</span>'
     "</div></div>"
 )

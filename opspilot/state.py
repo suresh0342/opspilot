@@ -51,7 +51,12 @@ class Step(NamedTuple):
 # The pipeline in running order. Steps "approval" and "jira" only run when at
 # least one critical issue was found.
 PIPELINE_STEPS: tuple[Step, ...] = (
-    Step("preprocessor", "Pre-processor", "Parses log lines and groups repeated errors", False),
+    Step(
+        "preprocessor",
+        "Pre-processor",
+        "Masks sensitive values, then groups repeated errors",
+        False,
+    ),
     Step("classifier", "Log Classifier Agent", "Turns error groups into classified issues", True),
     Step("remediation", "Remediation Agent", "Finds a root cause and fix for each issue", True),
     Step("cookbook", "Cookbook Agent", "Writes one runbook checklist", True),

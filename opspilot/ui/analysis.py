@@ -28,7 +28,6 @@ from opspilot.safety import escape_html
 from opspilot.samples import SAMPLES, Sample, load_sample_text
 from opspilot.ui.approval import render_approval_panel
 from opspilot.ui.history import forget_cached_history
-from opspilot.ui.landing import render_try_it_panel
 from opspilot.ui.results import metrics_html, render_result_tabs
 from opspilot.ui.session import (
     CurrentRun,
@@ -52,6 +51,7 @@ GUEST_BUDGET_USED = (
     "Use 'Replay saved run' to see a full example, or try again later."
 )
 FINISHING = "Finishing the run ..."
+QUICK_START_HINT = "New here? Start with the first sample log."
 NO_SAVED_RUN = "No saved run is available for this sample."
 REPLAY_NOTE = "Replay of a saved run: no AI call was made and nothing was sent or stored."
 # How long each step is shown as "running" during a replay.
@@ -267,9 +267,14 @@ def _give_back_unused_quota(result: RunResult) -> None:
 
 
 def _render_welcome(intro_slot: DeltaGenerator) -> None:
-    """Shown before the first run: the short guide and a quick-start button."""
+    """Shown before the first run: two quick-start buttons.
+
+    The three-step guide is only on the landing screen. Here the visitor has
+    already entered, so its first step ("Continue as guest") would be out of place.
+    """
     with intro_slot.container():
-        render_try_it_panel()
+        st.html('<div class="op-section-title">Quick start</div>')
+        st.caption(QUICK_START_HINT)
         reason = live_run_block_reason()
         run_column, replay_column = st.columns(2)
         run_clicked = run_column.button(

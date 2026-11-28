@@ -46,6 +46,8 @@ PRIORITY_BY_SEVERITY = {
 MAX_SUMMARY_LENGTH = 255
 # Shown in the payload of a dry run when no project key is configured.
 UNKNOWN_PROJECT_KEY = "NOT-CONFIGURED"
+# Written to the audit log, after the project key, for a ticket whose key JIRA did not send.
+KEY_UNKNOWN = "(key unknown)"
 DESCRIPTION_FOOTER = "Created by OpsPilot. Review before acting."
 
 _API = "/rest/api/3"
@@ -387,13 +389,15 @@ def create_ticket(
         return _dry_run(issue, payload, note + _WOULD_HAVE_CREATED)
     key = _read_ticket_key(response)
     if key is None:
-        # The ticket may exist, but without a valid key it cannot be linked or audited.
+        # JIRA answered "created", so the ticket very likely exists. It is reported
+        # and audited as created. Without a valid key it only cannot be linked.
         log_event(logger, "jira_ticket_key_invalid", level=logging.WARNING)
+        audit(Role.OPERATOR.value, AuditAction.JIRA_TICKET_CREATED, f"{project_key} {KEY_UNKNOWN}")
         note = (
-            "JIRA accepted the ticket but did not send back a valid ticket key, so it "
-            "cannot be linked here. Check the JIRA board before trying again."
+            "JIRA created the ticket but did not send back a valid ticket key, so it "
+            "cannot be linked here. Look for it on the JIRA board before trying again."
         )
-        return _dry_run(issue, payload, note)
+        return JiraTicket(issue_id=issue.id, dry_run=False, payload=payload, note=note)
 
     audit(Role.OPERATOR.value, AuditAction.JIRA_TICKET_CREATED, key)
     log_event(logger, "jira_ticket_created")

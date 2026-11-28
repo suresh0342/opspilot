@@ -18,8 +18,8 @@ from opspilot.config import load_settings
 from opspilot.graph import PipelineDeps
 from opspilot.llm import OpenRouterLLM
 from opspilot.logging_setup import configure_logging
-from opspilot.models import ApprovalDecision, Role
-from opspilot.pipeline import PipelineRunner, RunStatus
+from opspilot.models import Role
+from opspilot.pipeline import PipelineRunner
 from opspilot.replay import save_run
 from opspilot.samples import SAMPLES, Sample, load_sample_text
 
@@ -45,13 +45,8 @@ def record(sample: Sample, runner: PipelineRunner) -> bool:
         source_kind="sample",
         role=Role.GUEST,
     )
-    for _row in runner.advance(run_id):
-        pass
-    if runner.status(run_id) is RunStatus.AWAITING_APPROVAL:
-        approved = runner.pending_approval(run_id)
-        runner.decide(run_id, ApprovalDecision(approved_issue_ids=approved))
-        for _row in runner.advance(run_id):
-            pass
+    for _row in runner.advance_unattended(run_id):
+        pass  # the progress rows are not needed here, only the final result
     result = runner.result(run_id)
     runner.forget(run_id)
     if result.error:

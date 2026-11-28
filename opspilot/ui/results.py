@@ -12,15 +12,18 @@ import streamlit as st
 from opspilot.models import (
     SEVERITY_ORDER,
     AgentStatus,
+    ErrorGroup,
     Issue,
     Remediation,
     RunResult,
     Severity,
+    describe_severity_counts,
     sort_by_severity,
 )
 from opspilot.safety import escape_html
 from opspilot.ui.theme import badge, metric_cards_html, mode_badge, severity_badge
 from opspilot.ui.trace import format_duration
+from opspilot.wording import plural
 
 
 def metrics_html(result: RunResult | None) -> str:
@@ -28,19 +31,21 @@ def metrics_html(result: RunResult | None) -> str:
     lines = issues = critical_text = total_time = "-"
     lines_hint, issues_hint, critical_hint = "waiting for a run", "", ""
     critical = 0
+    if result is not None:
+        # Shown below every number that does not exist (yet).
+        not_known = "run did not finish" if result.error else "analysing"
+        lines_hint = issues_hint = critical_hint = not_known
     if result is not None and result.preprocess is not None:
         lines = f"{result.preprocess.total_lines:,}"
         lines_hint = "by the pre-processor"
         total_time = format_duration(result.total_duration_ms())
-        issues_hint = critical_hint = "analysing"
     if result is not None and _is_classified(result):
-        counts = result.severity_counts()
-        critical = counts[Severity.CRITICAL]
-        not_critical = [severity for severity in SEVERITY_ORDER[1:] if counts[severity]]
+        critical = result.severity_counts()[Severity.CRITICAL]
+        not_critical = [issue for issue in result.issues if issue.severity is not Severity.CRITICAL]
         issues = str(len(result.issues))
-        issues_hint = ", ".join(f"{counts[severity]} {severity.value}" for severity in not_critical)
+        issues_hint = describe_severity_counts(not_critical)  # "2 high, 1 low"
         critical_text = str(critical)
-        critical_hint = "need approval" if critical else "no approval needed"
+        critical_hint = _approval_hint(result, critical)
     return metric_cards_html(
         [
             ("Lines analysed", lines, lines_hint),
@@ -50,6 +55,15 @@ def metrics_html(result: RunResult | None) -> str:
         ],
         critical_index=2 if critical else -1,
     )
+
+
+def _approval_hint(result: RunResult, critical: int) -> str:
+    """Say below the number of critical issues where their approval stands."""
+    if not critical:
+        return "no approval needed"
+    if result.approval is None:
+        return "need approval"
+    return f"{len(result.approval.approved_issue_ids)} approved"
 
 
 def _is_classified(result: RunResult) -> bool:
@@ -83,9 +97,41 @@ def _render_issue(issue: Issue) -> None:
             st.code("\n".join(issue.evidence_lines), language=None, wrap_lines=True)
 
 
+def _unassigned_error_groups(result: RunResult) -> list[ErrorGroup]:
+    """Return the groups of errors that the classifier did not assign to any issue."""
+    if result.preprocess is None or not _is_classified(result):
+        return []
+    assigned = {group_id for issue in result.issues for group_id in issue.group_ids}
+    return [
+        group
+        for group in result.preprocess.groups
+        if group.level in ("ERROR", "FATAL") and group.group_id not in assigned
+    ]
+
+
+def _render_unassigned_groups(result: RunResult) -> None:
+    """List the errors that are part of no issue, so that nothing from the log is hidden."""
+    groups = _unassigned_error_groups(result)
+    if not groups:
+        return
+    with st.expander(f"Errors that are not part of an issue ({plural(len(groups), 'group')})"):
+        st.caption(
+            "The Log Classifier Agent did not treat these repeated errors as a problem of "
+            "their own. They are listed here so that you can check that yourself."
+        )
+        # st.code shows the text as plain text; nothing in it is interpreted.
+        lines = [f"{group.count:>6,} x  {group.signature}" for group in groups]
+        st.code("\n".join(lines), language=None, wrap_lines=True)
+
+
 def _render_issues_tab(result: RunResult) -> None:
     if not result.issues:
-        st.info("No issues were found in this log.")
+        if result.error:
+            # A run that stopped early has not looked at the log, or not at all of it.
+            st.info("This run did not finish, so there are no issues to show.")
+        else:
+            st.info("No issues were found in this log.")
+        _render_unassigned_groups(result)
         return
     present = [severity for severity in SEVERITY_ORDER if result.severity_counts()[severity]]
     selected = st.pills(
@@ -101,6 +147,7 @@ def _render_issues_tab(result: RunResult) -> None:
         st.caption("No issues match the selected severities.")
     for issue in shown:
         _render_issue(issue)
+    _render_unassigned_groups(result)
 
 
 def _render_remediation(issue: Issue, fix: Remediation) -> None:

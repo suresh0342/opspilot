@@ -73,9 +73,11 @@ def check_openrouter(settings: Settings) -> CheckResult:
 
 def check_database(settings: Settings) -> CheckResult:
     """Connect to the database and confirm that the tables exist."""
+    if not settings.database_configured:
+        return CheckResult(False, "not configured (DATABASE_URL)")
     engine = get_engine(settings)
     if engine is None:
-        return CheckResult(False, "not configured (DATABASE_URL)")
+        return CheckResult(False, "DATABASE_URL is set, but it is not a usable database address")
     storage = Storage(engine)
     if not storage.ping():
         return CheckResult(False, "could not connect")

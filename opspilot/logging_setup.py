@@ -20,6 +20,7 @@ import re
 import sys
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 REDACTED = "[REDACTED]"
@@ -70,6 +71,13 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info and record.exc_info[0] is not None:
             # Only the exception type: messages may contain data we must not log.
             entry["error_type"] = record.exc_info[0].__name__
+        # Text values are masked before they are turned into JSON. JSON writes
+        # some characters differently (a quote becomes \"), and a secret that
+        # contains one would otherwise no longer be recognised.
+        entry = {
+            key: redact(value, self._secrets) if isinstance(value, str) else value
+            for key, value in entry.items()
+        }
         return redact(json.dumps(entry, default=str), self._secrets)
 
 
@@ -107,3 +115,38 @@ def log_event(
             or raw log content.
     """
     logger.log(level, event, extra={"fields": fields})
+
+
+def log_failure(
+    logger: logging.Logger,
+    event: str,
+    error: BaseException,
+    *,
+    level: int = logging.ERROR,
+    **fields: object,
+) -> None:
+    """Log that something failed: the error type and where it was raised.
+
+    The error message is deliberately left out. It can contain data that must
+    not be logged (a URL with a token, a piece of a log file). The type and
+    the place are enough to find the problem.
+    """
+    log_event(
+        logger,
+        event,
+        level=level,
+        error_type=type(error).__name__,
+        raised_at=_raised_at(error),
+        **fields,
+    )
+
+
+def _raised_at(error: BaseException) -> str:
+    """Return ``file.py:123 in function`` for the innermost place the error came from."""
+    frame = error.__traceback__
+    if frame is None:
+        return "unknown"
+    while frame.tb_next is not None:
+        frame = frame.tb_next
+    code = frame.tb_frame.f_code
+    return f"{Path(code.co_filename).name}:{frame.tb_lineno} in {code.co_name}"

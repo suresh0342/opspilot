@@ -22,6 +22,31 @@ def test_clean_text_removes_control_characters_and_collapses_whitespace():
     assert clean_text("  a\x00b\n\n  c\td \x1b[31m ", 100) == "ab c d [31m"
 
 
+@pytest.mark.parametrize(
+    ("hidden", "name"),
+    [
+        ("\u202e", "right-to-left override"),
+        ("\u2066", "left-to-right isolate"),
+        ("\u200b", "zero-width space"),
+        ("\u200d", "zero-width joiner"),
+        ("\u00ad", "soft hyphen"),
+        ("\ufeff", "byte-order mark"),
+        ("\U000e0041", "tag character"),
+        ("\x9b", "control character from the second control block"),
+    ],
+)
+def test_clean_text_removes_characters_that_cannot_be_seen(hidden, name):
+    # Such characters can hide text or change the order in which it is displayed.
+    assert clean_text(f"pay{hidden}ments {hidden}", 100) == "payments", name
+
+
+def test_clean_text_keeps_letters_of_other_languages_and_symbols():
+    text = "Größe 12 µs, 日本語 ログ, données, ✓ ok → done"
+    assert clean_text(text, 100) == text
+    # Every kind of white space becomes a single ordinary space.
+    assert clean_text("a\u00a0b\u2003c\u2028d\x85e", 100) == "a b c d e"
+
+
 def test_clean_text_shortens_long_text_with_an_ellipsis():
     cleaned = clean_text("x" * 500, 20)
     assert len(cleaned) == 20

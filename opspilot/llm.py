@@ -13,16 +13,19 @@ Agents depend only on the small ``StructuredLLM`` protocol, so tests can pass
 a fake object and never touch the network.
 """
 
+import logging
 import re
 from collections.abc import Callable
 from typing import Protocol
 
+from langchain_core.exceptions import OutputParserException
 from langchain_openai import ChatOpenAI
+from openai import LengthFinishReasonError
 from pydantic import BaseModel, ValidationError
 
 from opspilot.config import OPENROUTER_BASE_URL, Settings
 from opspilot.errors import AgentError, InvalidOutputError, LLMUnavailableError
-from opspilot.logging_setup import get_logger, log_event
+from opspilot.logging_setup import get_logger, log_event, log_failure
 
 logger = get_logger(__name__)
 
@@ -44,6 +47,12 @@ OPENROUTER_OPTIONS = {
     # agent fast (about half the time in our measurements) with similar results.
     "reasoning": {"effort": "low"},
 }
+LLM_NOT_CONFIGURED = (
+    "Live analysis is not configured. Use 'Replay saved run' to see a full example."
+)
+# Errors that mean "the model answered, but the answer is unusable": it does
+# not fit the schema, it is not JSON, or it was cut off at the token limit.
+INVALID_ANSWER_ERRORS = (ValidationError, OutputParserException, LengthFinishReasonError)
 # What a field name of our own schemas looks like. Anything else in an error
 # location could be text invented by the model and is not repeated.
 _FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,40}")
@@ -73,9 +82,7 @@ class OpenRouterLLM:
             LLMUnavailableError: the API key or the primary model is not configured.
         """
         if settings.openrouter_api_key is None or settings.openrouter_model is None:
-            raise LLMUnavailableError(
-                "Live analysis is not configured. Use 'Replay saved run' to see a full example."
-            )
+            raise LLMUnavailableError(LLM_NOT_CONFIGURED)
         models = [settings.openrouter_model]
         if settings.openrouter_fallback_model:
             models.append(settings.openrouter_fallback_model)
@@ -99,30 +106,36 @@ class OpenRouterLLM:
         )
 
     def generate[T: BaseModel](self, *, system: str, user: str, schema: type[T]) -> T:
-        """Ask the primary model, then the fallback model if the call fails."""
+        """Ask the primary model, then the fallback model if the call fails.
+
+        A call "fails" when the service cannot be reached, times out or answers
+        with an error. An answer that arrives but does not fit the schema is a
+        different case: it is reported as ``InvalidOutputError`` right away, so
+        the agent can retry once and tell the model what was wrong.
+        """
         messages = [("system", system), ("human", user)]
         for position, (model, client) in enumerate(self._clients):
             # json_schema + strict makes the provider enforce our schema while generating.
-            # include_raw gives us parsing problems as data instead of exceptions.
-            runnable = client.with_structured_output(
-                schema, method="json_schema", strict=True, include_raw=True
-            )
+            runnable = client.with_structured_output(schema, method="json_schema", strict=True)
             try:
-                result = runnable.invoke(messages)
-            except Exception as error:
-                # Only the error type is logged: messages can contain request details.
-                log_event(
+                answer = runnable.invoke(messages)
+            except INVALID_ANSWER_ERRORS as error:
+                # The answer is checked against the Pydantic model inside the call.
+                raise InvalidOutputError(describe_schema_error(error)) from None
+            except Exception as error:  # any other failure means "try the next model"
+                log_failure(
                     logger,
                     "llm_call_failed",
+                    error,
+                    level=logging.WARNING,
                     model=model,
                     is_fallback=position > 0,
-                    error_type=type(error).__name__,
                 )
                 continue
-            if result["parsing_error"] is not None or result["parsed"] is None:
-                raise InvalidOutputError(describe_schema_error(result["parsing_error"]))
+            if answer is None:  # for example when the model refuses to answer
+                raise InvalidOutputError("The answer was empty. Return the requested JSON.")
             log_event(logger, "llm_call_ok", model=model, is_fallback=position > 0)
-            return result["parsed"]
+            return answer
         raise LLMUnavailableError(
             "The AI service did not respond. Please try again in a moment, "
             "or use 'Replay saved run' to see a full example."
@@ -137,6 +150,8 @@ def describe_schema_error(error: BaseException | None) -> str:
     that may be text copied from the log. Pydantic's own message includes the
     rejected value, so only the field names and the broken rules are used.
     """
+    if isinstance(error, LengthFinishReasonError):
+        return "The answer was too long and was cut off. Return a shorter answer."
     cause = error if isinstance(error, ValidationError) else getattr(error, "__cause__", None)
     if not isinstance(cause, ValidationError):
         return "The answer was not valid JSON for the required schema."

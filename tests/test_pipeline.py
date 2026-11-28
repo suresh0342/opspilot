@@ -9,9 +9,14 @@ import respx
 from opspilot import graph as graph_module
 from opspilot.audit import AuditAction
 from opspilot.errors import LLMUnavailableError
-from opspilot.graph import GENERIC_FAILURE, PipelineDeps
-from opspilot.models import AgentStatus, ApprovalDecision, Role, Severity
-from opspilot.pipeline import PipelineRunner, RunStatus, new_run_id
+from opspilot.graph import (
+    GENERIC_FAILURE,
+    SKIPPED_AFTER_FAILURE,
+    UNRECOGNISED_LOG,
+    PipelineDeps,
+)
+from opspilot.models import AgentStatus, AgentTrace, ApprovalDecision, Role, Severity
+from opspilot.pipeline import PipelineRunner, RunStatus, complete_trace, new_run_id
 from opspilot.preprocessor import preprocess_log
 from opspilot.state import PIPELINE_STEPS
 from tests.factories import FAKE_ENV, make_settings
@@ -249,6 +254,80 @@ def test_log_without_problems_needs_no_llm_call():
     assert llm.calls == []
 
 
+# --- logs in a format the pre-processor does not understand -------------------------
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        "backup started\ncopying 12 files\nall done",  # unfamiliar format, no error words
+        "\tat com.example.Main.run(Main.java:1)",  # nothing but a piece of a stack trace
+    ],
+)
+def test_an_unreadable_log_stops_with_an_explanation_instead_of_an_all_clear(log):
+    llm = FakeLLM()  # any call would fail the test
+    runner, run_id = start_run(llm, log, settings=make_settings())
+    rows = list(runner.advance(run_id))
+    result = runner.result(run_id)
+
+    assert runner.status(run_id) is RunStatus.FINISHED
+    assert result.error == UNRECOGNISED_LOG
+    assert rows[-1].agent == "notifier"  # the run still went through the graph to its end
+    statuses = {row.agent: row.status for row in result.trace}
+    assert statuses.pop("preprocessor") is AgentStatus.FAILED
+    assert set(statuses.values()) == {AgentStatus.SKIPPED}
+    assert list(statuses) == ALL_STEPS[1:]  # every later step is listed as skipped
+    # No "no issues found" runbook and no all-clear message for Slack.
+    assert result.runbook is None
+    assert result.slack is None
+
+
+def test_an_unfamiliar_log_with_error_words_is_analysed_and_carries_a_note():
+    log = "\n".join(
+        [
+            "Nov 24 08:00:01 host-1 app[77]: connection to db failed, retrying",
+            "Nov 24 08:00:02 host-1 app[77]: request served",
+            "Nov 24 08:00:03 host-1 app[77]: request served",
+            "Nov 24 08:00:04 host-1 app[77]: request served",
+        ]
+    )
+    classifier_answer = {
+        "issues": [
+            {
+                "title": "Database connection failed",
+                "category": "connectivity",
+                "severity": "high",
+                "affected_service": "app",
+                "summary": "The application could not reach its database.",
+                "group_ids": ["G1"],
+            }
+        ]
+    }
+    remediation_answer = {
+        "remediations": [
+            {
+                "issue_id": "ISSUE-1",
+                "root_cause_hypothesis": "The database was restarting.",
+                "fix_steps": ["Check the database"],
+                "rationale": "A running database accepts connections.",
+                "confidence": 0.6,
+            }
+        ]
+    }
+    runbook_answer = {
+        "title": "Runbook",
+        "overview": "The database was unreachable.",
+        "sections": [{"heading": "Check", "steps": ["Check the database"]}],
+    }
+    runner, run_id = start_run(FakeLLM(classifier_answer, remediation_answer, runbook_answer), log)
+    list(runner.advance(run_id))
+    result = runner.result(run_id)
+
+    assert result.error is None
+    assert [issue.title for issue in result.issues] == ["Database connection failed"]
+    assert "does not recognise the format of 3 of 4 lines" in result.preprocess.notes[0]
+
+
 # --- roles: real calls only for operators -------------------------------------------
 
 
@@ -351,8 +430,12 @@ def test_llm_outage_gives_a_friendly_error_and_keeps_partial_results():
     statuses = {row.agent: row.status for row in result.trace}
     assert statuses["preprocessor"] is AgentStatus.DONE
     assert statuses["classifier"] is AgentStatus.FAILED
-    for later_step in ("remediation", "cookbook", "notifier"):
+    for later_step in ("remediation", "cookbook", "approval", "jira", "notifier"):
         assert statuses[later_step] is AgentStatus.SKIPPED
+    # The approval gate and the JIRA Agent were not reached because of the failure.
+    # The trace must not claim that no critical issues were found.
+    reasons = {row.agent: row.output_summary for row in result.trace}
+    assert reasons["approval"] == reasons["jira"] == SKIPPED_AFTER_FAILURE
     assert result.slack is None  # nothing is sent about a failed run
     assert len(llm.calls) == 1  # later agents did not call the LLM
 
@@ -375,6 +458,43 @@ def test_a_crash_inside_a_step_is_contained_and_not_shown_raw(monkeypatch):
     result = runner.result(run_id)
     assert result.error == GENERIC_FAILURE
     assert "raw internal detail" not in result.model_dump_json()
+
+
+def test_complete_trace_explains_every_step_that_has_no_row():
+    done = [AgentTrace(agent="preprocessor", status=AgentStatus.DONE)]
+
+    after_failure = complete_trace(done, has_critical=False, failed=True)
+    assert [row.agent for row in after_failure] == ALL_STEPS
+    assert {row.output_summary for row in after_failure[1:]} == {SKIPPED_AFTER_FAILURE}
+
+    # A run that is still going: only the steps that exist for critical issues are explained.
+    in_progress = complete_trace(done, has_critical=False)
+    assert [row.agent for row in in_progress] == ["preprocessor", "approval", "jira"]
+    assert "no critical issues" in in_progress[1].output_summary
+    assert [row.agent for row in complete_trace(done, has_critical=True)] == ["preprocessor"]
+
+
+# --- running without a human (command line and scripts) -----------------------------------
+
+
+@pytest.mark.parametrize(("approve_all", "tickets"), [(True, 1), (False, 0)])
+def test_unattended_run_decides_at_the_gate_by_rule_and_finishes(approve_all, tickets):
+    runner, run_id = start_run(scripted_llm())
+    rows = list(runner.advance_unattended(run_id, approve_all=approve_all))
+    result = runner.result(run_id)
+
+    assert runner.status(run_id) is RunStatus.FINISHED
+    assert rows[-1].agent == "notifier"
+    assert len(result.jira_tickets) == tickets
+    assert result.approval.approved_issue_ids == (["ISSUE-1"] if approve_all else [])
+    assert all(ticket.dry_run for ticket in result.jira_tickets)  # the run was made as a guest
+
+
+def test_unattended_run_without_critical_issues_never_stops_at_the_gate():
+    runner, run_id = start_run(scripted_llm(first_severity="high"))
+    list(runner.advance_unattended(run_id))
+    assert runner.status(run_id) is RunStatus.FINISHED
+    assert runner.result(run_id).approval is None
 
 
 # --- interruptions and memory -------------------------------------------------------------

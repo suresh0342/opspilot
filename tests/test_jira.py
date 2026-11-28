@@ -507,15 +507,20 @@ def test_unreachable_jira_is_a_dry_run(create_route, audit):
         {"text": "<html>Created</html>"},
     ],
 )
-def test_success_status_without_a_valid_key_is_a_dry_run(create_route, audit, body):
+def test_success_status_without_a_valid_key_counts_as_created_but_is_not_linked(
+    create_route, audit, body
+):
     create_route.mock(return_value=httpx.Response(201, **body))
 
     ticket = create(audit=audit)
 
-    assert ticket.dry_run is True
-    assert (ticket.key, ticket.url) == (None, None)  # no link is built from an invalid key
-    assert "Check the JIRA board" in ticket.note
-    audit.assert_not_called()
+    # JIRA said "created", so the ticket is reported and audited as real ...
+    assert ticket.dry_run is False
+    audit.assert_called_once_with("operator", AuditAction.JIRA_TICKET_CREATED, "OPS (key unknown)")
+    # ... but no key is shown and no link is built from what JIRA sent.
+    assert (ticket.key, ticket.url) == (None, None)
+    assert "Look for it on the JIRA board" in ticket.note
+    assert create_route.call_count == 1  # and it is not sent a second time
 
 
 # --- Credentials stay secret ------------------------------------------------------

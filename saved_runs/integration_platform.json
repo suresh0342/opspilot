@@ -61,7 +61,7 @@
       },
       {
         "group_id": "G4",
-        "signature": "ERROR orders-sync-api OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (<N> of <N>) for flow 'sftpPollFlow'; <N> order file(s) are waiting on the ",
+        "signature": "ERROR orders-sync-api OnErrorPropagateHandler: SFTP:CONNECTIVITY - retries exhausted (<N> of <N>) for flow 'sftpPollFlow'; <N> order file(s) are waiting on the",
         "level": "ERROR",
         "service": "orders-sync-api",
         "count": 9,
@@ -1537,7 +1537,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "integration_platform.log (80,634 characters)",
-      "output_summary": "359 lines read, 16 groups of repeated errors and warnings found",
+      "output_summary": "359 lines read, 102 errors and warnings in 16 groups",
       "duration_ms": 1
     },
     {

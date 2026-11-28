@@ -1,12 +1,15 @@
-# Continuous integration: runs on every push and pull request.
+# Continuous integration: runs on every push to main and on every pull request.
 #   1. lint and format check (ruff)
 #   2. tests (pytest, fully offline: every external service is mocked)
 #   3. dependency vulnerability scan (pip-audit)
 #   4. secret scan of the working tree and the full git history
 name: CI
 
+# A pull request from a branch of this repository would otherwise run twice
+# (once for the push, once for the pull request), so pushes only count on main.
 on:
   push:
+    branches: [main]
   pull_request:
 
 # The workflow only needs to read the repository.

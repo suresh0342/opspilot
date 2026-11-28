@@ -65,7 +65,8 @@ flowchart TD
 
 Steps 1 to 3 call the LLM. Steps 0, 5 and 6 are plain code. Steps 4 and 5 only run when at least
 one issue is critical. If a step fails, the remaining steps are skipped, the run ends with a
-friendly message and the results produced so far stay on screen.
+friendly message and the results produced so far stay on screen. A file that OpsPilot cannot
+read is never reported as healthy: the run stops and says why.
 
 More diagrams and the internals are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -147,12 +148,12 @@ python scripts/generate_saved_runs.py       # re-records the saved runs (three r
   each model gets one tiny request, and Slack gets an empty message that a live webhook rejects
   without posting. `python check_setup.py --live` also posts one Slack test message and creates
   one JIRA test ticket with the label `opspilot-test`.
-- **Tests.** There are more than 800 tests. They are fully offline: `tests/conftest.py` blocks
+- **Tests.** There are about 1,000 tests. They are fully offline: `tests/conftest.py` blocks
   every network connection and hides the real `.env` and environment variables from the tests.
 - **CI.** `.github/workflows/ci.yml` runs the lint, the formatting check, the tests, `pip-audit`
-  and the secret scan on every push and pull request. Status on 2026-11-28: lint and formatting
-  were clean, all tests passed, and `pip-audit` reported no known vulnerabilities for the pinned
-  requirements.
+  and the secret scan on every push to `main` and on every pull request. Status on 2026-11-28:
+  lint and formatting were clean, all tests passed, and `pip-audit` reported no known
+  vulnerabilities for the pinned requirements.
 - **Docker.** The `Dockerfile` is a second deployment option. The image has not been built or
   tested yet. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -160,11 +161,14 @@ python scripts/generate_saved_runs.py       # re-records the saved runs (three r
 
 **Step 0: Pre-processor** (`opspilot/preprocessor.py`, no LLM). It parses every line with regular
 expressions. It knows Mule/log4j lines, two generic "time, level, [service], message" layouts,
-Kubernetes events, kubelet lines and nginx access and error logs. Other lines get a level from
-keywords such as ERROR. Warning, error and fatal lines are grouped by signature: the message with
-numbers, IDs and addresses replaced by placeholders. Each group keeps a count, the first and last
-timestamp and up to three sample lines. At most 20,000 lines are analysed, and at most 40 groups
-are sent to the LLM.
+Kubernetes events, kubelet lines and nginx access and error logs. A line in any other format gets
+its level from a level field (`"level":"error"` in JSON logs, `level=warn` in key=value logs) or
+from error words such as `error`, `failed` or `panic`. Warning, error and fatal lines are grouped
+by signature: the message with numbers, IDs and addresses replaced by placeholders. Each group
+keeps a count, the first and last timestamp and up to three sample lines. At most 20,000 lines
+are analysed, and at most 40 groups are sent to the LLM. When most lines of a file are in an
+unknown format, the results carry a warning. When nothing at all is found in such a file, the run
+stops with an explanation, because "no issues" would only be a guess.
 
 **Step 1: Log Classifier Agent** (`opspilot/agents/classifier.py`, LLM). It receives the error
 groups: ID, level, service, count, timestamps and sample lines. It returns a list of issues, each
@@ -211,7 +215,7 @@ sample takes about 15 to 25 seconds.
 | | Guest | Operator |
 |---|-------|----------|
 | How to enter | One click, no account | Username and password |
-| Live analyses | 3 per session | No limit |
+| Live analyses | 3 per session, and 40 per hour for all guests together | No limit |
 | Replay saved run | Yes, not counted | Yes |
 | Upload size (`.log` or `.txt`, UTF-8) | 1 MB | 5 MB |
 | Slack message | Always a dry run | Real post, if Slack is configured |
@@ -233,10 +237,13 @@ roles are enforced inside the functions that call Slack and JIRA (`post_to_slack
   (`wrap_untrusted`), and every system prompt ends with the same security rules.
 - The LLM has no tools. It cannot decide whether, where or what to send. Plain code calls Slack
   and JIRA with validated data, and a ticket needs a person's approval.
-- LLM output is validated (strict JSON schema, Pydantic) and escaped for each place where it is
-  shown: HTML, markdown, Slack and JIRA.
-- The operator password exists only as an argon2id hash. Sign-in has a lockout, an idle timeout
-  and one error message for a wrong username and a wrong password.
+- LLM output is validated (strict JSON schema, Pydantic), cleaned of invisible characters and
+  escaped for each place where it is shown: HTML, markdown, Slack and JIRA.
+- The operator password exists only as an argon2id hash, and a hash that is too weak is refused.
+  Sign-in has a lockout, an idle timeout and one error message for a wrong username and a wrong
+  password.
+- While JIRA tickets are created and the Slack message is posted, the page is not redrawn. A
+  click at that moment therefore cannot stop a step half-way and make it send twice.
 - Uploads are checked on the server: file extension, size, valid UTF-8, no binary data. File
   names are cleaned before they are shown or stored.
 - Calls to Slack and JIRA use https only, a timeout, no redirects and at most one retry. Database
@@ -272,8 +279,9 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
 
 - Sign-in state and run state live in server memory, tied to the Streamlit browser session. A
   page reload signs you out and drops a run that is in progress. So does a server restart.
-- The guest limit and the sign-in lockout are counted per browser session. A new session starts
-  from zero, so they slow abuse down but are not a hard rate limit.
+- The guest limit of 3 runs and the sign-in lockout are counted per browser session, and a new
+  session starts from zero. The budget of 40 live guest runs per hour is shared by all guests and
+  caps the LLM cost, but it is kept in memory and starts again when the server restarts.
 - There is one operator account, no registration and no password reset. To change the password,
   make a new hash and update the setting.
 - A retried POST can in rare cases create a duplicate JIRA ticket or Slack message. This happens
@@ -286,8 +294,9 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
   ticket keys. Their dry-run previews also show the JIRA project key.
 - The history stores a summary and the issues, not the runbook or the fix steps. The audit log
   has no screen yet: read the `audit_log` table directly.
-- The pre-processor knows a fixed set of log formats. Other lines are only classified by
-  keywords. Large files are cut to 20,000 lines and 40 error groups.
+- The pre-processor knows a fixed set of log formats. Lines in other formats are only searched
+  for a level field and for error words, so a problem that is described in other words can be
+  missed. Large files are cut to 20,000 lines and 40 error groups.
 - On the free tier of Streamlit Community Cloud the app sleeps after a period without visitors.
   The first visit after that takes longer.
 
@@ -300,7 +309,7 @@ The most important ones are below. The full list is in [DECISIONS.md](DECISIONS.
 - A check for an existing ticket before a retry, to rule out duplicates.
 - Mask secrets and personal data in log lines before they are sent to the LLM.
 - Schema migrations with a tool such as Alembic, an audit log page, the runbook stored with each
-  incident, and more log formats such as JSON logs.
+  incident, and more log formats (for example the service and time fields of JSON logs).
 
 ## Project layout
 
@@ -323,9 +332,10 @@ opspilot/
   storage/                 schema.py, db.py, repository.py, migrate.py
   ui/                      Streamlit screens: landing, sidebar, analysis, approval, results, history
   auth.py                  Sign-in, lockout, session timeout, guest quota
+  quota.py                 The hourly budget of live runs that all guests share
   uploads.py               Upload validation and file name cleaning
   config.py                Loads and validates the 12 settings
-  audit.py  errors.py  logging_setup.py  replay.py  samples.py
+  audit.py  errors.py  logging_setup.py  replay.py  samples.py  wording.py
 samples/                   Three synthetic sample logs
 saved_runs/                Recorded runs for "Replay saved run"
 scripts/                   generate_saved_runs.py, secret_scan.py

@@ -59,8 +59,9 @@ database (`Storage.save_incident`) and listed on the Past incidents page.
   shows `render_landing` or, after sign-in, `render_sidebar` with `render_analysis_page` or
   `render_history_page`.
 - **Why it is written this way:** `main()` runs inside `try/except`. If something unexpected goes
-  wrong, the event `page_crashed` is logged with the error type only and the visitor sees the fixed
-  text `UNEXPECTED_ERROR`, never a stack trace (Python's technical error listing).
+  wrong, the event `page_crashed` is logged with the error type and the place in the code, and the
+  visitor sees the fixed text `UNEXPECTED_ERROR`, never a stack trace (Python's technical error
+  listing).
 
 #### `run_cli.py`
 - **Purpose:** runs the same pipeline from a terminal and prints the trace, the issues, the fixes,
@@ -68,8 +69,9 @@ database (`Storage.save_incident`) and listed on the Past incidents page.
 - **Key parts:** `main()` with the arguments `log_file` (default: the first bundled sample),
   `--runbook-out` and `--reject-all`; `build_deps`; `print_trace_row`; `print_report`.
 - **Why it is written this way:** the command line always runs as guest, so nothing is posted,
-  created or stored (decision 21). At the approval gate all critical issues are approved unless
-  `--reject-all` is given. It calls the real LLM, so it is not part of the automated tests.
+  created or stored (decision 21). Nobody sits at the approval gate, so `advance_unattended` of the
+  `PipelineRunner` decides: all critical issues are approved unless `--reject-all` is given. A real
+  run calls the real LLM. `tests/test_run_cli.py` runs the same code with a fake LLM.
 
 #### `check_setup.py`
 - **Purpose:** checks each outside service on its own and prints one `PASS` or `FAIL` line per
@@ -79,7 +81,8 @@ database (`Storage.save_incident`) and listed on the Past incidents page.
   (`live_slack_post`, `live_jira_ticket`).
 - **Why it is written this way:** without `--live` nothing visible is sent anywhere (decision 24).
   Each model is tested alone, so a working primary model cannot hide a broken fallback. A check that
-  crashes counts as failed and does not stop the others.
+  crashes counts as failed and does not stop the others. `tests/test_check_setup.py` runs every
+  check with stand-ins for the outside services.
 
 #### `make_password_hash.py`
 - **Purpose:** asks for a new operator password twice, hidden while typing, and prints the value for
@@ -143,7 +146,8 @@ database (`Storage.save_incident`) and listed on the Past incidents page.
   limits per role are enforced in `opspilot/uploads.py`.
 
 #### `.github/workflows/ci.yml`
-- **Purpose:** the automatic checks that GitHub runs on every push and pull request.
+- **Purpose:** the automatic checks that GitHub runs on every push to `main` and on every pull
+  request.
 - **New idea, CI:** continuous integration. A server runs the same checks for every change, so a
   mistake is found early.
 - **Key parts:** one job, `checks`: install `requirements-dev.txt`, then `ruff check .`,
@@ -174,8 +178,10 @@ write `from opspilot.models import Issue`.
   - `Issue` (an `IssueDraft` plus facts added by code), `Runbook`, `ApprovalDecision`, `JiraTicket`,
     `SlackResult`, `AgentTrace` (one row of the live trace), `RunResult` (everything one run
     produced).
-  - `clean_text` with the text types `ShortText`, `MediumText`, `LongText`: tidy one-line text of
-    limited length.
+  - `clean_text` with the text types `ShortText`, `MediumText`, `LongText`, `LogLineText`,
+    `ServiceText` and `TimestampText`: tidy one-line text of limited length. Characters that
+    cannot be seen (control characters, zero-width characters, text-direction marks) are removed,
+    because they can hide text or change the order in which it is shown.
 - **Why it is written this way:** the models for LLM answers use only simple types, because strict
   JSON-schema mode supports few schema features. Length and range rules are checked by validators
   such as `_confidence_range` after the model answers.
@@ -196,6 +202,8 @@ write `from opspilot.models import Issue`.
   properties such as `llm_configured`, `slack_configured` and `jira_configured`, `build_settings`
   (checks each value with the functions in `_CHECKS`) and `load_settings`. Values come from real
   environment variables first, then the local `.env` file, then Streamlit secrets.
+  `_check_password_hash` accepts the operator's hash only when it is a complete argon2id hash
+  whose cost lies between `MIN_HASH_...` (the minimum that OWASP recommends) and `MAX_HASH_...`.
 - **New idea, `SecretStr`:** a Pydantic type for secrets. Printing it shows `**********`. The real
   value must be asked for with `get_secret_value()`, so it cannot leak by accident.
 - **Why it is written this way:** every integration is optional. A missing or malformed value
@@ -208,12 +216,15 @@ write `from opspilot.models import Issue`.
   can "catch" it and decide what to do.
 - **Key parts:** the base class `OpsPilotError` carries `user_message`, the only text the web page
   shows: plain language, no technical details, no secrets. Subclasses: `LLMUnavailableError`,
-  `InvalidOutputError`, `AgentError`, `UploadError`, `ExternalCallError`.
+  `InvalidOutputError`, `AgentError`, `UploadError` (a file that was rejected, also one in a
+  format that cannot be read), `ExternalCallError`.
 
 #### `opspilot/logging_setup.py`
 - **Purpose:** application logging. Each log line is one JSON object, with secrets masked.
 - **Key parts:** `log_event(logger, "run_finished", issues=4)` writes a named event with small
-  facts. Also `get_logger`, `configure_logging`, `JsonFormatter` and `redact`.
+  facts. `log_failure(logger, "step_crashed", error)` logs an error by its type and the place in the
+  code where it was raised, never with its message. Also `get_logger`, `configure_logging`,
+  `JsonFormatter` and `redact`.
 - **Why it is written this way:** two layers of protection. The code only logs event names, counts,
   IDs and error types, never log file content or request bodies. And every line passes through
   `redact`, which masks the configured secret values and anything that looks like an API key, a
@@ -231,7 +242,9 @@ write `from opspilot.models import Issue`.
   `plain_markdown` and `strip_markdown_links` (runbook), `escape_slack` (Slack).
 - **Why it is written this way:** `wrap_untrusted` writes `<` and `>` as JSON escape codes, so the
   data can never contain the closing tag and "break out" of the data block. `plain_markdown` also
-  shows a web or email address as code, so no viewer turns it into a clickable link.
+  shows a web or email address as code, so no viewer turns it into a clickable link. It escapes the
+  `&` of a character reference such as `&#58;` as well. A viewer would otherwise decode
+  `http&#58;//...` into a web address after the check.
 
 #### `opspilot/llm.py`
 - **Purpose:** the only file that talks to the LLM. It uses `ChatOpenAI` from `langchain-openai`,
@@ -242,7 +255,9 @@ write `from opspilot.models import Issue`.
   - `StructuredLLM`: a `Protocol`, a description of the methods an object must have. The real client
     and a test fake both fit it.
   - `OpenRouterLLM.generate`: asks the primary model, then the fallback model if the call fails or
-    times out. If both fail, it raises `LLMUnavailableError`.
+    times out. If both fail, it raises `LLMUnavailableError`. An answer that does not fit the
+    schema, is not JSON or was cut off (`INVALID_ANSWER_ERRORS`) is not an outage: it raises
+    `InvalidOutputError`, and the fallback model is not asked.
   - `generate_validated`: calls the LLM, runs the agent's `validate` function and retries once with
     the reason if the answer was invalid. A second invalid answer raises `AgentError`.
 - **Why it is written this way:** the retry feedback is sent outside the data block, so
@@ -269,11 +284,15 @@ write `from opspilot.models import Issue`.
 - **Key parts:** `preprocess_log` is the entry point and returns a `PreprocessResult` with groups
   named `G1`, `G2` and so on. `_FORMATS` lists the seven line layouts that are understood
   (Mule/log4j, two generic layouts, Kubernetes events, kubelet, nginx access and error logs).
+  `_guess_level` handles a line in any other layout: it reads a level field such as
+  `"level":"error"` or `level=warn`, or looks for error words such as `error`, `failed` or `panic`.
   `build_signature` and `_group_entries` do the grouping. The limits are `MAX_LINES` (20,000),
-  `MAX_GROUPS` (40) and `MAX_PROMPT_CHARS` (32,000).
+  `MAX_GROUPS` (40) and `MAX_PROMPT_CHARS` (32,000). `health_unknown` says when "no problems found"
+  would only be a guess: nothing was found and most lines were not understood.
 - **Why it is written this way:** the input for the LLM stays small however large the file is, which
-  keeps time and cost predictable (decision 15). The patterns are anchored and simple, so a hostile
-  line cannot make parsing slow.
+  keeps time and cost predictable (decision 15). The patterns are anchored and their parts cannot
+  overlap, so a hostile line cannot make parsing slow. A file that cannot be read must never be
+  reported as healthy (decision 36).
 
 #### `opspilot/graph.py`
 - **Purpose:** connects the steps into one pipeline with LangGraph. The file starts with a diagram.
@@ -292,6 +311,8 @@ write `from opspilot.models import Issue`.
 - **Why it is written this way:** a failing step never raises (decision 14). Its error becomes a
   friendly message under `error` in the state (`user_message` of our own errors, otherwise
   `GENERIC_FAILURE`), later steps skip themselves, and the user keeps the partial results.
+  `_preprocess_step` fails on purpose, with the text `UNRECOGNISED_LOG`, when `health_unknown` says
+  that the file could not be read.
   `_read_decision` lets only critical issues of this run be approved. `_role` treats any unexpected
   role value as guest.
 
@@ -301,6 +322,9 @@ write `from opspilot.models import Issue`.
 - **Key parts:** `begin` (register a run), `advance` (run or continue it), `status` (a `RunStatus`:
   running, awaiting approval or finished), `pending_approval`, `decide` (record the human decision),
   `result` (everything so far as one checked `RunResult`) and `forget` (free the memory).
+  `advance_unattended` runs to the end without a person and decides at the gate by rule (used by
+  the command line and the scripts). `complete_trace` adds a "skipped" row, with the reason, for
+  every step that did not run.
 - **New idea, generator:** `advance` is a generator: a function that hands out values one at a time
   while it is still working. Here each value is an `AgentTrace` row, which the page draws at once.
 - **Why it is written this way:** the runner uses LangGraph's `InMemorySaver` as checkpointer, with
@@ -322,16 +346,34 @@ write `from opspilot.models import Issue`.
 - **Purpose:** sign-in, lockout, session timeout and the guest quota, in plain Python without
   Streamlit, so every rule can be tested directly.
 - **Key parts:** the limits `MAX_FAILED_ATTEMPTS` (5), `LOCKOUT_SECONDS` (300),
-  `SESSION_TIMEOUT_SECONDS` (30 minutes) and `GUEST_MAX_LIVE_RUNS` (3); `AuthSession`, the sign-in
-  state of one browser session, where the lock and the quota are counted (so both apply per session,
-  decisions 18 and 33); `hash_password`, `verify_operator_credentials`, `sign_in_operator`,
-  `continue_as_guest`, `sign_out`; `is_session_expired` and `touch` (idle timeout);
-  `can_start_live_run` and `record_live_run` (guest quota).
+  `SESSION_TIMEOUT_SECONDS` (30 minutes), `GUEST_MAX_LIVE_RUNS` (3) and
+  `MAX_CONCURRENT_PASSWORD_CHECKS` (2); `AuthSession`, the sign-in state of one browser session,
+  where the lock and the quota are counted (so both apply per session, decisions 18 and 35);
+  `hash_password`, `verify_operator_credentials`, `sign_in_operator`, `continue_as_guest`,
+  `sign_out`; `is_session_expired` and `touch` (idle timeout); `can_start_live_run`,
+  `record_live_run` and `refund_live_run` (guest quota).
 - **Why it is written this way:** there is one operator account, from the settings. Nobody can
   register. `verify_operator_credentials` runs one argon2 check whether the username is right or
   wrong (against a dummy hash when it is wrong) and compares usernames with `hmac.compare_digest`,
-  so neither the answer nor the time it takes shows which part was wrong. What the visitor typed
-  never appears in a message, a log or the audit log. Tests pass `now` to move the clock.
+  so neither the answer nor the time it takes shows which part was wrong. The dummy hash is made
+  with the same argon2 settings as the stored hash, so both checks cost the same. One check needs
+  64 MiB of memory on purpose, so only two run at the same time on the whole server and the
+  others wait for their turn (decision 45). What the visitor typed never appears in a message, a
+  log or the audit log. Tests pass `now` to move the clock.
+
+#### `opspilot/quota.py`
+- **Purpose:** one limit that all guests share: 40 live analyses per hour (`GUEST_RUNS_PER_HOUR`).
+- **Key parts:** `GuestRunBudget` with `has_room` (may a guest start a run?), `try_start` (count
+  one run if there is room) and `give_back` (used when a run stopped before any AI call).
+- **New idea, lock:** Streamlit serves every visitor in a thread of its own. A `threading.Lock`
+  lets only one thread at a time run "check the count, then add one", so two guests who click at
+  the same moment cannot both take the last run.
+- **Why it is written this way:** the guest limit in `auth.py` is per browser session, and a new
+  session starts from zero. This shared counter is what really caps the LLM cost (decision 35).
+
+#### `opspilot/wording.py`
+- **Purpose:** `plural(count, noun)` returns a count with its noun: "1 issue", "3 issues". It is
+  used by the runbook, the Slack message, the history and the result tabs.
 
 #### `opspilot/uploads.py`
 - **Purpose:** checks an uploaded file before anything else touches it.
@@ -434,7 +476,9 @@ what to send to an outside system (decision 13).
     (Atlassian Document Format), JIRA's JSON format for formatted text.
   - `dry_run_reason`: the one place that decides between a real call and a dry run. The role is
     checked first.
-  - `create_ticket`: sends the body, or returns a dry run with a note. It never raises.
+  - `create_ticket`: sends the body, or returns a dry run with a note. It never raises. If JIRA
+    confirms a ticket but sends no usable key, the ticket still counts as created and is audited,
+    only without a link (decision 40).
   - `fetch_issue_type_names`, `choose_issue_type` ("Bug" if the project has it, otherwise "Task")
     and `check_connection`.
 - **Why it is written this way:** answers from JIRA are checked with small Pydantic models, like any
@@ -483,8 +527,8 @@ The deployed app uses PostgreSQL. Tests use SQLite.
   `save_incident` stores a run and its issues in one transaction.
 - **Why it is written this way:** without a database, or when it fails, every method returns `False`
   or `None` and never raises, so a database problem cannot break an analysis. After a connection
-  error `save_incident` tries once more. All values travel as bound parameters, separate from the
-  SQL text, which prevents SQL injection.
+  error a write (`save_incident`, `record_audit`) is tried once more (`_write_with_retry`). All
+  values travel as bound parameters, separate from the SQL text, which prevents SQL injection.
 
 ### 2.7 `opspilot/ui/`
 
@@ -493,7 +537,8 @@ The deployed app uses PostgreSQL. Tests use SQLite.
 - **New idea, session state:** Streamlit re-runs the script on every click, so two tools keep things
   alive in between. `st.cache_resource` keeps one object for the whole server, shared by all
   visitors. `st.session_state` keeps one private store per browser session.
-- **Key parts:** `get_settings`, `get_llm`, `get_storage` (cached, shared by everyone);
+- **Key parts:** `get_settings`, `get_llm`, `get_storage`, `get_guest_run_budget` (cached, shared
+  by everyone);
   `auth_session`, `get_runner` (one per browser session); `CurrentRun` with `current_run` and
   `set_current_run`; `set_notice` and `pop_notice` (a one-time message); `reset_session`.
 - **Why it is written this way:** session state is stored on the server, so a visitor cannot edit
@@ -511,6 +556,9 @@ The deployed app uses PostgreSQL. Tests use SQLite.
 - **Key parts:** `render_landing`, `_render_guest_card` (calls `auth.continue_as_guest`),
   `_render_operator_card` (the sign-in form; calls `auth.sign_in_operator` with
   `get_storage().record_audit`, so sign-in attempts are audited) and `render_try_it_panel`.
+- **Why it is written this way:** the Sign in button stays usable during a lockout. A disabled
+  button would not come back by itself when the wait is over. The lockout is enforced in
+  `auth.sign_in_operator`, which refuses every attempt until then.
 
 #### `opspilot/ui/sidebar.py`
 - **Purpose:** the left panel: role, page switch, log picker, Run button and sign-out.
@@ -525,10 +573,14 @@ The deployed app uses PostgreSQL. Tests use SQLite.
   according to the state of the run: none, running, waiting for approval or finished.
   `start_live_run` starts a live run if `live_run_block_reason` allows it. `start_replay` and
   `_play_replay` show a saved run step by step. `_drive_run` calls `runner.advance` and redraws the
-  trace after every row. `save_to_history` stores a finished operator run.
+  trace after every row, up to the end of the runbook step. `_finish_quietly` handles the rest of
+  the run without drawing anything. `save_to_history` stores a finished operator run.
+  `_give_back_unused_quota` returns a run that failed before the AI produced anything.
 - **Why it is written this way:** `live_run_block_reason` is used to disable the Run buttons and is
-  checked again inside `start_live_run`, so the guest limit does not depend on a disabled button. A
+  checked again inside `start_live_run`, so the guest limits do not depend on a disabled button. A
   run is counted when it starts. Guest runs and failed runs are not stored (decisions 17 and 23).
+  Streamlit can stop the script whenever it draws something. A JIRA or Slack step that is stopped
+  half-way would run again and send twice, so nothing is drawn while those steps run (decision 38).
 
 #### `opspilot/ui/approval.py`
 - **Purpose:** the form of the human approval gate.
@@ -549,7 +601,8 @@ The deployed app uses PostgreSQL. Tests use SQLite.
 - **Purpose:** the four metric cards at the top and the result tabs.
 - **Key parts:** `metrics_html` and `render_result_tabs` with the tabs Issues (with the evidence
   lines), Remediation, Runbook (with a download button) and Integrations (the exact Slack and JIRA
-  payloads as JSON, marked "dry run" or "sent").
+  payloads as JSON, marked "dry run" or "sent"). `_render_unassigned_groups` lists the error groups
+  that the classifier did not turn into an issue, so nothing from the log is hidden.
 - **Why it is written this way:** all text from the log or the LLM is shown through `escape_html` or
   `st.code`, which both display it as plain text.
 
@@ -557,6 +610,9 @@ The deployed app uses PostgreSQL. Tests use SQLite.
 - **Purpose:** the Past incidents page.
 - **Key parts:** `render_history_page` with a severity filter, a sort order and page controls,
   backed by `Storage.list_incidents`. A run's issues are loaded on request (`Storage.get_issues`).
+  `_load_page` and `_load_issues` remember an answer of the database for 30 seconds
+  (`st.cache_data`), because Streamlit runs the page again on every click. A failed read is not
+  remembered, and `forget_cached_history` is called when a run is saved.
 - **Why it is written this way:** when the database is missing or fails, the page shows the fixed
   text `UNAVAILABLE` and the rest of the app keeps working. Guests can read the history. Only
   operator runs are written to it.
@@ -580,25 +636,27 @@ The three sample logs are synthetic (made up for the demo). `opspilot/samples.py
 
 #### `scripts/generate_saved_runs.py`
 - **Purpose:** records a real run of every bundled sample and writes it to `saved_runs/`.
-- **Key parts:** `record(sample, runner)` runs one sample to the end, approving every critical
-  issue, and saves it with `save_run`. `DEMO_SETTINGS` replaces the Slack, JIRA and database
-  settings with neutral values.
+- **Key parts:** `record(sample, runner)` runs one sample to the end with `advance_unattended`,
+  approving every critical issue, and saves it with `save_run`. `DEMO_SETTINGS` replaces the Slack,
+  JIRA and database settings with neutral values.
 - **Why it is written this way:** it calls the real LLM, so it costs a little and is run by hand,
   never by the tests. Everything else is a dry run, made as guest (decision 29).
 
 #### `scripts/secret_scan.py`
 - **Purpose:** searches the working folder and the whole git history for secrets. CI runs it.
 - **Key parts:** `check_local_files_are_ignored`, `scan_working_tree` (no file git would commit
-  contains a secret), `scan_history` (no commit ever added one) and `SECRET_PATTERNS` (what counts
-  as a secret). When a local `.env` exists, its actual values are searched for too
+  contains a secret), `scan_history` (no commit ever added one, merge commits included),
+  `scan_commit_messages` (no commit message contains one) and `SECRET_PATTERNS` (what counts as a
+  secret). When a local `.env` exists, its actual values are searched for too
   (`load_private_values`).
 - **Why it is written this way:** a found value is never printed, only where it is and what kind it
-  is. The exit code is 1 when anything is found, so the checks stop.
+  is. The exit code is 1 when anything is found, so the checks stop. If git itself fails
+  (`GitError`), the scan fails as well: without git's answer nothing is known.
 
 ### 2.10 `tests/`
 
 A test is a small function that runs a piece of code and checks the result with `assert`. pytest
-runs every function whose name starts with `test_`. There are more than 800 tests. Run them with
+runs every function whose name starts with `test_`. There are about 1,000 tests. Run them with
 `pytest` from the project folder. They need no settings and no network, thanks to four techniques:
 - **Fake LLM:** `FakeLLM` stands in for the real model. It is free and its answers are known.
 - **Mocked HTTP with respx:** respx intercepts the web requests made with httpx. The test states
@@ -623,25 +681,37 @@ runs every function whose name starts with `test_`. There are more than 800 test
   an AI, a fake closing data tag, script tags, markdown links and Slack mentions.
 
 **Plain unit tests**
-- `tests/test_models.py`: the models reject bad values such as a made-up severity.
+- `tests/test_models.py`: the models reject bad values such as a made-up severity, and
+  `clean_text` removes characters that cannot be seen.
+- `tests/test_quota.py`: the shared guest budget allows its number of runs per hour and no more,
+  also when many guests click at the same moment.
 - `tests/test_config.py`: an invalid value disables only its own integration and is never repeated
   in a message. `.env.example` matches `ENV_KEYS`.
 - `tests/test_logging_setup.py`: known secrets and secret-looking text are masked.
+- `tests/test_secret_scan.py`: every secret pattern, the scans of files, history and commit
+  messages against a fake git, and that a found value is never printed. The fake secrets are put
+  together while the tests run, so the file itself contains nothing that looks like a secret.
+- `tests/test_check_setup.py`: every check of `check_setup.py`, with stand-ins for the services.
+- `tests/test_wording.py`: singular and plural.
 - `tests/test_make_password_hash.py`: runs the script with a fake `getpass` function. The password
   is never printed, and the printed hash lets the operator sign in.
 - `tests/test_uploads.py`: every rejection rule of `validate_upload` and many hostile file names.
-- `tests/test_preprocessor.py`: each log format, the grouping, the limits, the speed, and that each
-  bundled sample contains its planned incidents.
+- `tests/test_preprocessor.py`: each log format, logs in unfamiliar formats (indented lines, JSON
+  lines, syslog, a Go panic, a Python traceback), the grouping, the limits, the speed, and that
+  each bundled sample contains its planned incidents.
 - `tests/test_safety.py`: data cannot close the data block, and `plain_markdown` output contains no
-  link or image when a real markdown parser reads it.
-- `tests/test_auth.py`: the lockout, the session timeout and the guest quota. Time is passed in as
+  link or image when a real markdown parser reads it, also for encoded addresses.
+- `tests/test_auth.py`: the lockout, the session timeout, the guest quota and the limit of two
+  password checks at the same time. Time is passed in as
   `now`, so nothing waits.
 
 **With the fake LLM**
 - `tests/test_prompts.py`: every system prompt ends with `SECURITY_RULES`, and hostile lines appear
   only inside the data block, even when a `FakeLLM` repeats them in every answer.
-- `tests/test_llm.py`: a fake chat client replaces `OpenRouterLLM._build_client`. It proves the
-  order primary then fallback and the validate-and-retry-once rule of `generate_validated`.
+- `tests/test_llm.py`: runs the real `ChatOpenAI` client and replaces only its HTTP layer
+  (`httpx.MockTransport`), so the tests see what a model really sends back. It proves the order
+  primary then fallback, that an answer which breaks the schema is invalid output and not an
+  outage, and the validate-and-retry-once rule of `generate_validated`.
 - `tests/test_classifier.py`, `tests/test_remediation.py`, `tests/test_cookbook.py`: facts come from
   the groups and not from the model, wrong IDs are rejected and retried once, two bad answers raise
   `AgentError`, and hostile text cannot change the layout of the runbook.
@@ -661,13 +731,17 @@ runs every function whose name starts with `test_`. There are more than 800 test
   is missing or unreachable.
 - `tests/test_pipeline.py` (fake LLM, respx): the real graph through `PipelineRunner`: the pause at
   the approval gate, both paths, a guest run without any web request, an audited operator run, a
-  failure that keeps partial results, and an interrupted run that continues.
+  failure that keeps partial results, a log that cannot be read, and an interrupted run that
+  continues.
+- `tests/test_run_cli.py` (fake LLM): the command line from the arguments to the printed report,
+  including the files it refuses.
 - `tests/test_replay.py`: a damaged recording counts as "no saved run", and the three committed
   recordings are complete, pure dry runs.
 - `tests/test_app.py` (AppTest, fake LLM, SQLite, respx): drives the real `app.py`: both sign-ins
-  with their audit entries, the lock after five failures, the approval form, the guest limit, the
-  replay, an operator run saved to the history, hostile LLM text shown as plain text, and no stack
-  trace on an unexpected error.
+  with their audit entries, the lock after five failures, the approval form, the guest limits, an
+  upload that cannot be read, the replay, an operator run saved to the history, hostile LLM text
+  shown as plain text, no redraw while tickets and messages are sent, and no stack trace on an
+  unexpected error.
 
 ## 3. Questions a judge might ask, and where the answer is
 
@@ -682,10 +756,11 @@ runs every function whose name starts with `test_`. There are more than 800 test
   LLM never decides whether, where or what to send. A hostile line could still sway what the model
   writes or which severity it picks, but that text is escaped wherever it is shown, and critical
   tickets need a human approval.
-- **What happens if the LLM returns invalid output?** `generate_validated` in `opspilot/llm.py`
-  sends the reason back and retries once. A second invalid answer raises `AgentError`, which
-  `_traced` in `opspilot/graph.py` turns into a friendly message: the step is marked failed, later
-  steps are skipped and the partial results stay on the page.
+- **What happens if the LLM returns invalid output?** An answer that breaks the schema, is not
+  JSON or was cut off raises `InvalidOutputError` in `OpenRouterLLM.generate`. `generate_validated`
+  in `opspilot/llm.py` sends the reason back and retries once. A second invalid answer raises
+  `AgentError`, which `_traced` in `opspilot/graph.py` turns into a friendly message: the step is
+  marked failed, later steps are skipped and the partial results stay on the page.
 - **What if the LLM service is down or slow?** Each call has a timeout (`REQUEST_TIMEOUT_SECONDS`).
   `OpenRouterLLM.generate` tries the primary model, then the fallback model, and raises
   `LLMUnavailableError` with a friendly message if both fail. "Replay saved run"
@@ -720,7 +795,16 @@ runs every function whose name starts with `test_`. There are more than 800 test
 - **How do you handle a very large log and keep cost under control?** `validate_upload` limits the
   file size. `preprocess_log` reads at most `MAX_LINES` lines and passes on at most `MAX_GROUPS`
   groups. A run normally makes three LLM requests, one per LLM agent. Replays are free. A guest
-  session gets `GUEST_MAX_LIVE_RUNS` live runs (a new session gets a new quota, decision 33).
+  session gets `GUEST_MAX_LIVE_RUNS` live runs, and all guests together get `GUEST_RUNS_PER_HOUR`
+  live runs per hour (`GuestRunBudget` in `opspilot/quota.py`, decision 35).
+- **What if somebody uploads a log in a format OpsPilot does not know?** A line in an unknown
+  format still gets a level from a level field or from error words (`_guess_level` in
+  `opspilot/preprocessor.py`). If most lines are unknown, the results carry a warning. If nothing
+  at all is found in such a file, `_preprocess_step` in `opspilot/graph.py` stops the run with an
+  explanation. The app never reports a healthy system for a file it could not read.
+- **Can a double click create two JIRA tickets?** Not through the page. `_finish_quietly` in
+  `opspilot/ui/analysis.py` runs the steps that send something without drawing anything, so
+  Streamlit cannot stop them half-way. The approval form is gone after the decision.
 - **Is SQL injection possible?** All statements are built with SQLAlchemy and all values travel as
   bound parameters (`opspilot/storage/repository.py`). The test
   `test_values_are_sent_as_parameters_and_never_as_part_of_the_sql` in `tests/test_storage.py`

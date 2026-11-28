@@ -4,11 +4,12 @@ Run this before every push (CI runs it too)::
 
     python scripts/secret_scan.py
 
-It checks three things:
+It checks four things:
 
 1. The local secret files (``.env`` and friends) are ignored by git and not tracked.
 2. No file that git would commit contains a secret.
 3. No commit in the history ever added a secret.
+4. No commit message in the history contains a secret.
 
 A "secret" is either text that looks like a credential (API keys, webhook
 URLs, tokens, password hashes, database URLs with a password) or, when a local
@@ -70,19 +71,41 @@ SECRET_PATTERNS: dict[str, re.Pattern[str]] = {
 DATABASE_URL_WITH_PASSWORD = re.compile(
     r"postgres(?:ql)?(?:\+\w+)?://[^:/\s]+:[^@\s]{4,}@(?P<host>[\w.-]+)"
 )
-PLACEHOLDER_HOST_ENDINGS = (".example", ".test", ".invalid", "localhost", "host")
+# The hosts that tests and docs use: these two names exactly, and every name
+# under an ending that is reserved for examples and never leads to a real
+# server. The endings start with a dot, so "prod-dbhost" is not a placeholder
+# just because its last letters are "host".
+PLACEHOLDER_HOSTS = frozenset({"localhost", "host"})
+PLACEHOLDER_HOST_ENDINGS = (".example", ".test", ".invalid", ".localhost")
+
+# How many characters of a commit id are shown in a finding.
+SHORT_SHA_LENGTH = 10
+
+
+class GitError(Exception):
+    """A git command failed, so its output cannot be trusted."""
 
 
 def run_git(*args: str) -> str:
-    """Run a git command in the repository and return its output."""
-    completed = subprocess.run(  # noqa: S603 - fixed command, no user input
-        ["git", *args],  # noqa: S607
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        errors="replace",
-        check=False,
-    )
+    """Run a git command in the repository and return its output.
+
+    Raises:
+        GitError: git ended with an error. Without this check a failed
+            ``git log`` would look like a history without secrets.
+    """
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed command, no user input
+            ["git", *args],  # noqa: S607
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+    except OSError:  # git is not installed or cannot be started
+        raise GitError(f"git {args[0]} could not be started") from None
+    if completed.returncode != 0:
+        raise GitError(f"git {args[0]} failed with exit code {completed.returncode}")
     return completed.stdout
 
 
@@ -107,11 +130,19 @@ def load_private_values() -> dict[str, str]:
     return values
 
 
+def is_placeholder_host(host: str) -> bool:
+    """Return True for a host name that only tests and docs use."""
+    host = host.lower()  # host names ignore upper and lower case
+    return host in PLACEHOLDER_HOSTS or host.endswith(PLACEHOLDER_HOST_ENDINGS)
+
+
 def findings_in_line(line: str, private_values: dict[str, str]) -> list[str]:
     """Return the kinds of secret found in one line of text (empty when clean)."""
     kinds = [kind for kind, pattern in SECRET_PATTERNS.items() if pattern.search(line)]
-    match = DATABASE_URL_WITH_PASSWORD.search(line)
-    if match and not match.group("host").endswith(PLACEHOLDER_HOST_ENDINGS):
+    # Every database URL in the line is looked at, so a placeholder URL cannot
+    # hide a real one that follows it.
+    database_hosts = [match.group("host") for match in DATABASE_URL_WITH_PASSWORD.finditer(line)]
+    if not all(is_placeholder_host(host) for host in database_hosts):
         kinds.append("database URL with a password")
     kinds += [description for value, description in private_values.items() if value in line]
     return kinds
@@ -153,11 +184,20 @@ def scan_history(private_values: dict[str, str]) -> list[str]:
     """Scan every line that any commit on any branch ever added."""
     problems = []
     commit = filename = "?"
-    log = run_git("log", "--all", "-p", "--unified=0", "--no-color", "--no-ext-diff")
+    # True between the "diff --git" line of a file and its first "@@" line. Only
+    # there a line that starts with "+++ " names the file. Further down, the
+    # same start means an added line whose own text begins with "++ ".
+    in_file_header = False
+    # "-m" also shows what a merge commit changed. git leaves that out by default.
+    log = run_git("log", "--all", "-p", "-m", "--unified=0", "--no-color", "--no-ext-diff")
     for line in log.splitlines():
         if line.startswith("commit "):
-            commit = line.split()[1][:10]
-        elif line.startswith("+++ "):
+            commit = line.split()[1][:SHORT_SHA_LENGTH]
+        elif line.startswith("diff --git "):
+            in_file_header = True
+        elif line.startswith("@@"):
+            in_file_header = False
+        elif in_file_header and line.startswith("+++ "):
             filename = line[4:].removeprefix("b/")
         elif line.startswith("+"):
             for kind in findings_in_line(line, private_values):
@@ -165,15 +205,37 @@ def scan_history(private_values: dict[str, str]) -> list[str]:
     return problems
 
 
+def scan_commit_messages(private_values: dict[str, str]) -> list[str]:
+    """Scan the message of every commit on any branch."""
+    problems = []
+    # For each commit git prints its id (%H), a line break (%n) and the whole
+    # message (%B). "-z" puts a NUL character after each commit. A message
+    # cannot contain one, so no message text can pass for the start of a commit.
+    log = run_git("log", "--all", "-z", "--format=%H%n%B")
+    for entry in log.split("\0"):
+        commit, _, message = entry.partition("\n")
+        short_sha = commit[:SHORT_SHA_LENGTH]
+        for line in message.splitlines():
+            for kind in findings_in_line(line, private_values):
+                problems.append(f"commit {short_sha}, message: looks like a {kind}")
+    return problems
+
+
 def main() -> int:
     """Run all checks and print a short report. Returns the process exit code."""
     private_values = load_private_values()
     source = "patterns and local private values" if private_values else "patterns only"
-    problems = (
-        check_local_files_are_ignored()
-        + scan_working_tree(private_values)
-        + scan_history(private_values)
-    )
+    try:
+        problems = (
+            check_local_files_are_ignored()
+            + scan_working_tree(private_values)
+            + scan_history(private_values)
+            + scan_commit_messages(private_values)
+        )
+    except GitError as error:
+        # Without git's answer nothing is known, so this is a failure, not a pass.
+        print(f"SECRET SCAN FAILED: {error}. Nothing could be checked. Do not push.")
+        return 1
     if problems:
         print(f"SECRET SCAN FAILED ({len(problems)} finding(s)). Do not push.")
         for problem in sorted(set(problems)):

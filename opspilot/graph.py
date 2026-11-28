@@ -18,6 +18,7 @@ becomes a friendly message in ``state["error"]`` and the remaining steps skip
 themselves.
 """
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -38,9 +39,9 @@ from opspilot.agents.notifier import send_notification
 from opspilot.agents.remediation import propose_remediations
 from opspilot.audit import AuditAction, AuditFn, no_audit
 from opspilot.config import Settings
-from opspilot.errors import LLMUnavailableError, OpsPilotError
-from opspilot.llm import StructuredLLM
-from opspilot.logging_setup import get_logger, log_event
+from opspilot.errors import LLMUnavailableError, OpsPilotError, UploadError
+from opspilot.llm import LLM_NOT_CONFIGURED, StructuredLLM
+from opspilot.logging_setup import get_logger, log_event, log_failure
 from opspilot.models import (
     AgentStatus,
     AgentTrace,
@@ -53,14 +54,18 @@ from opspilot.models import (
     Severity,
     describe_severity_counts,
 )
-from opspilot.preprocessor import preprocess_log
+from opspilot.preprocessor import PROBLEM_LEVELS, health_unknown, preprocess_log
 from opspilot.state import PipelineState
 
 logger = get_logger(__name__)
 
 GENERIC_FAILURE = "Something went wrong in this step. Please try again."
-LLM_NOT_CONFIGURED = (
-    "Live analysis is not configured. Use 'Replay saved run' to see a full example."
+SKIPPED_AFTER_FAILURE = "Skipped because an earlier step failed."
+UNRECOGNISED_LOG = (
+    "OpsPilot does not recognise the format of this file and found no error words in it, "
+    "so it cannot tell whether the system is healthy. It reads logs whose lines carry a "
+    "level such as ERROR, WARN or INFO, and nginx and Kubernetes logs. "
+    "Try one of the samples to see the expected format."
 )
 
 # A step returns the state keys it produced plus a one-line summary for the trace.
@@ -133,9 +138,7 @@ def _traced(
 
     def node(state: PipelineState) -> dict[str, Any]:
         if state.get("error"):
-            skipped = _trace_row(
-                key, AgentStatus.SKIPPED, output_summary="Skipped because an earlier step failed."
-            )
+            skipped = _trace_row(key, AgentStatus.SKIPPED, output_summary=SKIPPED_AFTER_FAILURE)
             return {"trace": [skipped]}
 
         input_summary = describe_input(state)
@@ -149,10 +152,10 @@ def _traced(
             status = AgentStatus.DONE
         except OpsPilotError as error:
             # Our own errors already carry a message that is safe to show.
-            log_event(logger, "step_failed", step=key, error_type=type(error).__name__)
+            log_failure(logger, "step_failed", error, level=logging.WARNING, step=key)
             status, output_summary = AgentStatus.FAILED, error.user_message
         except Exception as error:  # a bug in one step must not crash the whole app
-            log_event(logger, "step_crashed", step=key, error_type=type(error).__name__)
+            log_failure(logger, "step_crashed", error, step=key)
             status, output_summary = AgentStatus.FAILED, GENERIC_FAILURE
         duration_ms = int((time.perf_counter() - started) * 1000)
 
@@ -178,9 +181,14 @@ def _traced(
 
 def _preprocess_step(state: PipelineState) -> StepResult:
     result = preprocess_log(state.get("raw_log", ""))
+    if health_unknown(result):
+        # Nothing was found, but hardly anything was understood either. Reporting
+        # "no issues" would be a false all-clear, so the run stops with an explanation.
+        raise UploadError(UNRECOGNISED_LOG)
+    problem_lines = sum(result.level_counts.get(level, 0) for level in PROBLEM_LEVELS)
     summary = (
-        f"{result.total_lines:,} lines read, {result.total_groups} groups of repeated "
-        f"errors and warnings found"
+        f"{result.total_lines:,} lines read, {problem_lines:,} errors and warnings "
+        f"in {result.total_groups} groups"
     )
     if result.truncated:
         summary += " (large input: only part of it is analysed)"
@@ -256,8 +264,9 @@ def _approval_node(state: PipelineState, deps: PipelineDeps) -> dict[str, Any]:
 
     # interrupt() stops the graph here and hands its argument to the caller.
     # When the caller resumes the run, this function starts again from the top
-    # and interrupt() returns the caller's answer. That is why nothing above
-    # this line has side effects.
+    # and interrupt() returns the caller's answer. The lines above therefore
+    # run twice. They only report progress, which is harmless to repeat. The
+    # audit entries are written below, so each of them is written once.
     answer = interrupt({"issue_ids": critical_ids})
 
     decision = _read_decision(answer, critical_ids)
@@ -294,7 +303,8 @@ def _jira_step(state: PipelineState, deps: PipelineDeps) -> StepResult:
         source_kind=state.get("source_kind", "upload"),
         audit=deps.audit,
     )
-    created = [ticket.key for ticket in tickets if not ticket.dry_run and ticket.key]
+    # A created ticket has a key, except in the rare case that JIRA did not send one.
+    created = [ticket.key or "key unknown" for ticket in tickets if not ticket.dry_run]
     if not tickets:
         summary = "No tickets: no critical issue was approved."
     elif created:

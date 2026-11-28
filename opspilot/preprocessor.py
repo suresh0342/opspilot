@@ -3,7 +3,9 @@
 What happens here:
 
 1. Every line is parsed with regular expressions into a timestamp, a level,
-   a service and a message. Several common log layouts are supported.
+   a service and a message. Several common log layouts are supported. A line
+   in an unknown layout is still searched for a level field and for error
+   words, so that problems in unfamiliar logs are not missed.
 2. Lines that report a problem (WARN, ERROR, FATAL) are grouped by
    "signature": the message with its variable parts (numbers, IDs,
    addresses) replaced by placeholders. Ten thousand copies of the same
@@ -12,17 +14,19 @@ What happens here:
    input for the LLM.
 
 The log text is untrusted input. This module only reads it as data: it never
-executes anything from it, and the regular expressions are anchored and simple
-so that a hostile line cannot make parsing slow.
+executes anything from it. Lines are cut to a fixed length before any pattern
+is tried, and the patterns are written so that their parts cannot overlap,
+which keeps parsing fast even for lines crafted to be slow.
 """
 
 import re
+import textwrap
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from http import HTTPStatus
 
-from opspilot.models import ErrorGroup, PreprocessResult
+from opspilot.models import ErrorGroup, PreprocessResult, clean_text
 
 MAX_LINES = 20_000  # lines analysed; later lines are ignored
 MAX_LINE_LENGTH = 2_000  # longer lines are cut before parsing
@@ -30,10 +34,15 @@ MAX_GROUPS = 40  # groups handed to the LLM
 MAX_SAMPLE_LINES = 3  # raw lines kept per group as evidence
 MAX_SAMPLE_LENGTH = 500  # characters kept of each evidence line
 MAX_SIGNATURE_LENGTH = 160
+MAX_SERVICE_LENGTH = 80
+MAX_TIME_LENGTH = 40
 MAX_PROMPT_CHARS = 32_000  # size budget for all groups together (about 8,000 tokens)
 
+UNKNOWN_SERVICE = "unknown"
+UNKNOWN_LEVEL = "UNKNOWN"  # the level of a line that could not be worked out
 # Levels that count as "a problem", most serious first. Only these are grouped.
 PROBLEM_LEVELS: tuple[str, ...] = ("FATAL", "ERROR", "WARN")
+_LEVELS_BY_SERIOUSNESS: tuple[str, ...] = (*PROBLEM_LEVELS, "INFO", "DEBUG")
 
 # Every spelling of a level that we understand, mapped to one of five names.
 _LEVEL_NAMES: dict[str, str] = {
@@ -108,14 +117,23 @@ _NGINX_ERROR = re.compile(
     r"(?:\*\d+ )?(?P<message>.*)$"
 )
 
-# Lines that belong to the entry above them (Java stack traces).
-_CONTINUATION = re.compile(r"^(?:\s+\S|Caused by: |\.\.\. \d+ more)")
+# Lines of a Java or Python stack trace. They belong to the entry above them.
+_TRACE_LINE = re.compile(
+    r'^(?:\s+at\s|\s*\.\.\. \d+ more|\s*Caused by: |Traceback \(most recent call last\)|\s+File ")'
+)
 _CAUSED_BY = re.compile(r"^\s*(?P<cause>Caused by: .+)$")
 
-# Words that suggest a level in a line that matches no known format.
-_FATAL_HINT = re.compile(r"\b(?:FATAL|PANIC|CRITICAL)\b")
-_ERROR_HINT = re.compile(r"\b(?:ERROR|Exception|Traceback)\b")
-_WARN_HINT = re.compile(r"\bWARN(?:ING)?\b")
+# For a line in an unknown format: an explicit level field such as
+# "level":"error" (JSON) or level=warn (key=value logs) ...
+_LEVEL_FIELD = re.compile(r"""(?i)\b(?:level|severity|lvl)["']?\s*[:=]\s*["']?([a-z]{3,})""")
+# ... or, failing that, words that suggest a level. The last alternative finds
+# exception names such as ValueError or NullPointerException.
+_FATAL_HINT = re.compile(r"(?i)\b(?:fatal|panic|critical|emerg|emergency)\b")
+_ERROR_HINT = re.compile(
+    r"(?i)\b(?:error|err|exception|traceback|fail|failed|failure|severe)\b"
+    r"|[a-z](?:error|exception)\b"
+)
+_WARN_HINT = re.compile(r"(?i)\bwarn(?:ing)?\b")
 
 # --------------------------------------------------------------------------
 # Signature building: replace the variable parts of a message by placeholders.
@@ -133,8 +151,10 @@ _SIGNATURE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{8,}\b"), "<HEX>"),
     # Long mixed tokens with letters and digits, such as record IDs (001Qy00000Xk3mPIAR)
     (re.compile(r"\b(?=[0-9A-Za-z]*\d)(?=[0-9A-Za-z]*[A-Za-z])[0-9A-Za-z]{12,}\b"), "<ID>"),
-    # Durations written without a space: 40s, 1m20s, 30000ms
-    (re.compile(r"\b(?:\d+(?:\.\d+)?(?:ms|s|m|h))+\b"), "<DURATION>"),
+    # Durations written without a space: 40s, 1m20s, 30000ms. The pattern may
+    # only start where no word character or dot comes before it, which keeps
+    # it fast on long runs such as "1.5s1.5s1.5s...".
+    (re.compile(r"(?<![\w.])(?:\d+(?:\.\d+)?(?:ms|s|m|h))+\b"), "<DURATION>"),
     # Any remaining number, including decimals (30000, 0.92, 1,024). A number glued
     # to the end of a word (sha1, group14) is part of a name and is kept.
     (re.compile(r"(?<![A-Za-z0-9])\d+(?:[.,]\d+)*"), "<N>"),
@@ -173,6 +193,12 @@ class _Group:
         """Return the lines shown as evidence: the raw samples, then the root cause."""
         return self.samples + ([self.cause] if self.cause else [])
 
+    def size(self) -> int:
+        """Return how many characters this group adds to the prompt."""
+        fixed = len(self.signature) + len(self.service)
+        times = len(self.first_seen or "") + len(self.last_seen or "")
+        return fixed + times + sum(len(line) for line in self.evidence())
+
 
 # --------------------------------------------------------------------------
 # One small function per format. It receives the regex match and returns
@@ -189,7 +215,7 @@ def _from_mule(match: re.Match[str]) -> tuple[str, str, str]:
 
 
 def _from_generic(match: re.Match[str]) -> tuple[str, str, str]:
-    return match["level"], match["service"].strip(), match["message"]
+    return match["level"], match["service"], match["message"]
 
 
 def _from_kubernetes_event(match: re.Match[str]) -> tuple[str, str, str]:
@@ -247,6 +273,14 @@ def normalise_level(word: str) -> str | None:
     return _LEVEL_NAMES.get(word.upper())
 
 
+def _tidy(value: str, max_length: int) -> str | None:
+    """Return a value copied from a log line as short single-line text, or None if it is empty."""
+    try:
+        return clean_text(value, max_length)
+    except ValueError:  # nothing readable is left
+        return None
+
+
 def _parse_known_format(index: int, line: str) -> _Entry | None:
     """Parse a line that matches one of the known formats, else return None."""
     for pattern, build in _FORMATS:
@@ -257,21 +291,36 @@ def _parse_known_format(index: int, line: str) -> _Entry | None:
         level = normalise_level(level_word)
         if level is None:
             continue  # looked like the format, but the "level" was some other word
-        return _Entry(index, match["time"], level, service, message.strip(), line)
+        return _Entry(
+            index,
+            time=_tidy(match["time"], MAX_TIME_LENGTH),
+            level=level,
+            service=_tidy(service, MAX_SERVICE_LENGTH) or UNKNOWN_SERVICE,
+            message=message.strip(),
+            raw=line,
+        )
     return None
 
 
-def _guess_entry(index: int, line: str) -> _Entry:
-    """Build an entry for a line in an unknown format, guessing the level from keywords."""
+def _guess_level(line: str) -> str:
+    """Work out the level of a line in an unknown format.
+
+    An explicit level field wins (``"level":"error"``, ``level=warn``). If a
+    line has several, the most serious one counts. Without such a field the
+    line is searched for words that usually mean trouble. A wrong guess only
+    adds a group for the LLM to judge; a missed error would be worse.
+    """
+    stated = {normalise_level(word) for word in _LEVEL_FIELD.findall(line)}
+    for level in _LEVELS_BY_SERIOUSNESS:
+        if level in stated:
+            return level
     if _FATAL_HINT.search(line):
-        level = "FATAL"
-    elif _ERROR_HINT.search(line):
-        level = "ERROR"
-    elif _WARN_HINT.search(line):
-        level = "WARN"
-    else:
-        level = "UNKNOWN"
-    return _Entry(index, None, level, "unknown", line.strip(), line)
+        return "FATAL"
+    if _ERROR_HINT.search(line):
+        return "ERROR"
+    if _WARN_HINT.search(line):
+        return "WARN"
+    return UNKNOWN_LEVEL
 
 
 def build_signature(level: str, service: str, message: str) -> str:
@@ -287,18 +336,24 @@ def _parse_lines(lines: list[str]) -> tuple[list[_Entry], int]:
     """Parse all lines. Returns the entries and how many lines matched a known format."""
     entries: list[_Entry] = []
     parsed = 0
+    in_stack_trace = False
     for index, line in enumerate(lines):
-        if _CONTINUATION.match(line):
-            # Part of a stack trace: remember the first root cause, skip the rest.
+        text = line.strip()  # an indented line can still be a normal log line
+        entry = _parse_known_format(index, text)
+        if entry is not None:
+            parsed += 1
+        # Inside a stack trace every indented line belongs to it (for example the
+        # code lines of a Python traceback).
+        elif _TRACE_LINE.match(line) or (in_stack_trace and line[:1].isspace()):
+            in_stack_trace = True
+            # Remember the first root cause for the entry above; skip the rest.
             cause = _CAUSED_BY.match(line)
             if cause and entries and entries[-1].cause is None:
                 entries[-1].cause = cause["cause"].strip()
             continue
-        entry = _parse_known_format(index, line)
-        if entry is not None:
-            parsed += 1
         else:
-            entry = _guess_entry(index, line)
+            entry = _Entry(index, None, _guess_level(text), UNKNOWN_SERVICE, text, text)
+        in_stack_trace = False
         entries.append(entry)
     return entries, parsed
 
@@ -343,12 +398,28 @@ def _apply_caps(groups: list[_Group]) -> list[_Group]:
     kept: list[_Group] = []
     used = 0
     for group in groups[:MAX_GROUPS]:
-        size = len(group.signature) + sum(len(line) for line in group.evidence())
-        if kept and used + size > MAX_PROMPT_CHARS:
+        if kept and used + group.size() > MAX_PROMPT_CHARS:
             break
         kept.append(group)
-        used += size
+        used += group.size()
     return kept
+
+
+def _most_lines_unknown(level_counts: Mapping[str, int]) -> bool:
+    """Return True when no level could be worked out for more than half of the lines."""
+    return level_counts.get(UNKNOWN_LEVEL, 0) * 2 > sum(level_counts.values())
+
+
+def health_unknown(result: PreprocessResult) -> bool:
+    """Return True when "no problems found" would be a guess for this log.
+
+    That is the case when no problem was found and the file is empty or mostly
+    in a format this module does not understand. The caller should then say so
+    instead of reporting a healthy system.
+    """
+    if result.groups:
+        return False
+    return not result.level_counts or _most_lines_unknown(result.level_counts)
 
 
 def preprocess_log(text: str) -> PreprocessResult:
@@ -361,6 +432,10 @@ def preprocess_log(text: str) -> PreprocessResult:
         Counts per level and the groups of repeated problems, ordered by
         importance and named G1, G2, and so on.
     """
+    # A log can arrive with every line indented (pasted from a document, or
+    # piped through another tool). The shared indentation is removed, so that
+    # only real continuation lines, such as a stack trace, still start with a space.
+    text = textwrap.dedent(text)
     all_lines = [line.rstrip()[:MAX_LINE_LENGTH] for line in text.splitlines() if line.strip()]
     lines = all_lines[:MAX_LINES]
     notes: list[str] = []
@@ -377,8 +452,15 @@ def preprocess_log(text: str) -> PreprocessResult:
             f"Found {len(groups)} groups of errors and warnings. "
             f"The {len(kept)} most important were analysed."
         )
-
+    truncated = bool(notes)
     level_counts = Counter(entry.level for entry in entries)
+    if _most_lines_unknown(level_counts):
+        notes.append(
+            f"OpsPilot does not recognise the format of {level_counts[UNKNOWN_LEVEL]:,} of "
+            f"{len(entries):,} lines. They were only searched for error words, so problems "
+            "in them may have been missed."
+        )
+
     return PreprocessResult(
         total_lines=len(lines),
         parsed_lines=parsed_lines,
@@ -397,6 +479,6 @@ def preprocess_log(text: str) -> PreprocessResult:
             for number, group in enumerate(kept, start=1)
         ],
         total_groups=len(groups),
-        truncated=bool(notes),
+        truncated=truncated,
         notes=notes,
     )

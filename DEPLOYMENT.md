@@ -189,13 +189,15 @@ that runs the container.
 |---|---|---|
 | A sleep message and **Yes, get this app back up!** | No visitors for 12 hours | Click the button and wait. |
 | The deployment stops while installing packages | A package cannot be installed, often because another Python version was chosen | Read the log under **Manage app**. If the version is wrong, delete the app and deploy it again with Python 3.12. |
-| "Live analysis is not configured on this server." | `OPENROUTER_API_KEY` or `OPENROUTER_MODEL` is missing or invalid | Fix the Secrets. A model name looks like `provider/model-name`. |
+| "Live analysis is not configured. ..." | `OPENROUTER_API_KEY` or `OPENROUTER_MODEL` is missing or invalid | Fix the Secrets. A model name looks like `provider/model-name`. |
+| "The shared limit for live guest analyses is used up for the moment. ..." | All guests together started 40 live analyses within the last hour | Use **Replay saved run**, sign in as operator, or wait. The limit is `GUEST_RUNS_PER_HOUR` in `opspilot/quota.py`. A restart of the app resets the count. |
+| "OpsPilot does not recognise the format of this file ..." | The uploaded file has no lines that OpsPilot can read as log lines, and no error words | Upload a log whose lines carry a level such as ERROR or WARN, or an nginx or Kubernetes log. The bundled samples show the expected formats. |
 | "The AI service did not respond. ..." | OpenRouter or both models did not answer, or the key is invalid or out of credit | Run `python check_setup.py`. Use **Replay saved run** in the meantime. |
 | "The AI returned an answer that could not be validated. ..." | The model broke the output rules twice | Run the analysis again. |
-| "Operator sign-in is not set up for this app. ..." | `OPERATOR_USERNAME` or `OPERATOR_PASSWORD_HASH` is missing or invalid | Create a new hash (see above). Keep the quotes around it. |
+| "Operator sign-in is not set up for this app. ..." | `OPERATOR_USERNAME` or `OPERATOR_PASSWORD_HASH` is missing or invalid. A hash that was not made with `make_password_hash.py` can be refused as too weak. | Create a new hash (see above). Keep the quotes around it. |
 | "Too many failed attempts. ..." | Five wrong sign-ins in this browser session | Wait 5 minutes. |
 | The side panel shows Slack or JIRA "dry run" for the operator | A value is missing or failed its format check | Run `python check_setup.py`. The Configuration line names the key. |
 | A note such as "Slack did not accept the message (HTTP 404)." or "JIRA did not create the ticket (HTTP 401)." | The service refused the call | Slack 403 or 404: the webhook is gone, create a new one. JIRA 401 or 403: check the email, the token and the project rights. |
 | The side panel shows History "off" | `DATABASE_URL` is missing or is not a PostgreSQL URL | Fix the Secrets. |
 | "The incident history is not available right now. ..." | The database did not answer, or the tables are missing | Try again after a few seconds. Then run `python check_setup.py` and the migration. |
-| "Something went wrong on our side. Please reload the page and try again." | An unexpected error | Reload. Look for the event `page_crashed` in the log. It names the error type. |
+| "Something went wrong on our side. Please reload the page and try again." | An unexpected error | Reload. Look for the event `page_crashed` in the log. It names the error type and the place in the code. |

@@ -21,9 +21,11 @@ Two things to know before you plan the takes:
 - [ ] Decide whether a real ticket is created on camera. A live run as operator always posts a
       real Slack summary, and each approved issue becomes a real ticket. Tickets made from the
       bundled samples get the label `opspilot-test`, so they are easy to find and delete.
-- [ ] Do one practice run of both samples. Do not click while a run is in progress: a click
-      restarts the step that was running.
-- [ ] Check what you will say at the end: run `.venv/bin/pytest` for the exact test count (841
+- [ ] Do one practice run of both samples. Do not click while the three AI agents are working:
+      a click restarts the agent that was running, which costs time. Nothing is ever sent twice.
+      After the approval the app shows "Finishing the run ..." for a moment while the tickets and
+      the Slack message go out.
+- [ ] Check what you will say at the end: run `.venv/bin/pytest` for the exact test count (1,020
       when this script was written), and check on GitHub that the latest CI run is green.
 - [ ] Close other tabs and hide the bookmarks bar. Never show `.env`, a `*.local.txt` file or the
       Secrets box. The username field shows what you type: cut that second if it should stay
@@ -45,7 +47,7 @@ Two things to know before you plan the takes:
 | 1:58-2:22 | In **Sample log** choose **Kubernetes and nginx incident**. Click **Run analysis**. While it runs, point at the side panel: Slack "live", JIRA "live", History "on". | "Same pipeline, another log: a crash loop, 502 errors and disk pressure. For the operator, Slack and JIRA are live. If the first model fails or is slow, a second model from another provider takes over. If everything fails, the saved replay still works." |
 | 2:22-2:38 | **Approval needed** again. Untick all boxes but one. Click **Approve selected**. When the trace is done, open **Integrations**: the ticket key, the badge "sent" and the button that opens the ticket in JIRA. Switch to the JIRA tab, then to the Slack tab. | "As operator the approval is real. I approve one issue and leave the others. Here is the real ticket key. This is the ticket in JIRA, and this is the summary in Slack with a link to it." |
 | 2:38-2:48 | Back in the app. Side panel: **Past incidents**. Set **Severity** to "critical". Change **Sort by date**. Switch on **Show issues** for the newest run. | "Operator runs are stored. I can filter by severity and sort by date, and the list is paged, ten runs per page. Guests can read this page, but guest runs are never stored." |
-| 2:48-3:00 | The repository on GitHub: the CI run, then `SECURITY.md`. | "Quality: more than 800 automated tests, all offline. CI runs lint, tests, a dependency scan and a secret scan. SECURITY.md has the threat model, the prompt-injection handling and the known limits." |
+| 2:48-3:00 | The repository on GitHub: the CI run, then `SECURITY.md`. | "Quality: about 1,000 automated tests, all offline. CI runs lint, tests, a dependency scan and a secret scan. SECURITY.md has the threat model, the prompt-injection handling and the known limits." |
 
 Notes:
 
@@ -71,8 +73,10 @@ Notes:
   the reason. Say so and go on. The run still finishes.
 - **A live run finds no critical issue.** Then there is no approval step. Run the sample again or
   use the replay.
+- **"The shared limit for live guest analyses is used up for the moment."** All guests together
+  get 40 live runs per hour. Use the replay for the guest part, or sign in as operator.
 
-## Three likely questions
+## Four likely questions
 
 **How do you handle prompt injection?**
 "Log text reaches the model only as data inside a marked block, every answer must match a strict
@@ -87,3 +91,9 @@ checked inside the functions that call Slack and JIRA, so a guest always gets a 
 "Calls to the AI service, Slack and JIRA have a timeout and one retry, the AI call falls back to a
 second model from another provider, the app runs without the database, a failed step shows a clear
 message and keeps the results so far, and the saved replay needs no outside service at all."
+
+**What if I upload a log in a format the app does not know?**
+"Lines in an unknown format are still searched for a level field and for error words. If most of
+the file is not understood, the results carry a warning. If nothing at all is found in such a
+file, the run stops and says so. The app never reports a healthy system for a file it could not
+read."

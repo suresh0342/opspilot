@@ -1,10 +1,22 @@
 """Tests for the typed settings module."""
 
-from argon2 import PasswordHasher
+from argon2 import PasswordHasher, extract_parameters
 
 from opspilot import config
-from opspilot.config import ENV_KEYS, Settings, build_settings, load_settings
-from tests.factories import FAKE_ENV, make_settings
+from opspilot.auth import hash_password
+from opspilot.config import (
+    ENV_KEYS,
+    MAX_HASH_MEMORY_KIB,
+    MAX_HASH_PARALLELISM,
+    MAX_HASH_TIME_COST,
+    MIN_HASH_MEMORY_KIB,
+    MIN_HASH_PARALLELISM,
+    MIN_HASH_TIME_COST,
+    Settings,
+    build_settings,
+    load_settings,
+)
+from tests.factories import FAKE_ENV, make_password_hash, make_settings
 
 
 def test_env_example_lists_exactly_the_supported_keys():
@@ -80,7 +92,7 @@ def test_jira_needs_all_four_values():
 
 
 def test_operator_sign_in_needs_username_and_hash():
-    argon2_hash = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash("test-password")
+    argon2_hash = make_password_hash("test-password")
     assert make_settings(OPERATOR_PASSWORD_HASH=argon2_hash).operator_sign_in_configured
     assert not make_settings().operator_sign_in_configured  # the factory sets no hash
     without_user = make_settings(OPERATOR_PASSWORD_HASH=argon2_hash, OPERATOR_USERNAME=None)
@@ -143,8 +155,80 @@ def test_read_streamlit_secrets_returns_empty_dict_without_secrets_file():
 
 
 def test_damaged_password_hash_is_rejected_at_startup():
-    good = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash("test-password")
-    for damaged in (good[:40], "$argon2id$not-a-real-hash", "$argon2id$v=19$m=8,t=1,p=1$$"):
+    good = make_password_hash("test-password")
+    without_salt_and_hash = good.rsplit("$", 2)[0] + "$$"  # only the settings are left
+    for damaged in (good[:40], "$argon2id$not-a-real-hash", without_salt_and_hash):
         settings = make_settings(OPERATOR_PASSWORD_HASH=damaged)
         assert not settings.operator_sign_in_configured, damaged
         assert any(problem.startswith("OPERATOR_PASSWORD_HASH") for problem in settings.problems)
+        # Refused because it is damaged, not because of its cost.
+        assert not any("too weak" in problem for problem in settings.problems)
+
+
+def test_minimum_cost_of_the_password_hash_is_the_owasp_minimum_for_argon2id():
+    # 19 MiB of memory, 2 passes over it, 1 thread.
+    assert (MIN_HASH_MEMORY_KIB, MIN_HASH_TIME_COST, MIN_HASH_PARALLELISM) == (19456, 2, 1)
+
+
+def test_password_hash_with_exactly_the_minimum_cost_is_accepted():
+    settings = make_settings(OPERATOR_PASSWORD_HASH=make_password_hash("test-password"))
+    assert settings.operator_sign_in_configured
+    assert settings.problems == ()
+
+
+def test_password_hash_below_the_minimum_cost_is_rejected_at_startup():
+    def hash_with_cost(memory_kib: int, time_cost: int) -> str:
+        hasher = PasswordHasher(time_cost=time_cost, memory_cost=memory_kib, parallelism=1)
+        return hasher.hash("test-password")
+
+    good = make_password_hash("test-password")
+    weak_hashes = {
+        "trivial cost": hash_with_cost(memory_kib=8, time_cost=1),
+        "one KiB too little memory": hash_with_cost(MIN_HASH_MEMORY_KIB - 1, MIN_HASH_TIME_COST),
+        "one pass too few": hash_with_cost(MIN_HASH_MEMORY_KIB, MIN_HASH_TIME_COST - 1),
+        # argon2 never makes a hash without a thread, so a good hash is edited by hand.
+        "no thread": good.replace(f",p={MIN_HASH_PARALLELISM}$", ",p=0$"),
+    }
+    assert weak_hashes["no thread"] != good
+    for name, weak_hash in weak_hashes.items():
+        settings = make_settings(OPERATOR_PASSWORD_HASH=weak_hash)
+        assert not settings.operator_sign_in_configured, name
+        assert settings.jira_configured, name  # other integrations are unaffected
+        assert len(settings.problems) == 1, name
+        problem = settings.problems[0]
+        assert problem.startswith("OPERATOR_PASSWORD_HASH"), name
+        assert "too weak" in problem, name
+        assert "make_password_hash.py" in problem, name  # says how to fix it ...
+        assert weak_hash not in problem, name  # ... and never repeats the value
+        assert "$argon2" not in problem, name
+
+
+def test_password_hash_above_the_maximum_cost_is_rejected_at_startup():
+    # Making such a hash would be slow, so a good hash is edited by hand. Only
+    # the settings inside the text are read at startup.
+    good = make_password_hash("test-password")
+    cost = f"m={MIN_HASH_MEMORY_KIB},t={MIN_HASH_TIME_COST},p={MIN_HASH_PARALLELISM}$"
+    assert cost in good
+    costly_hashes = {
+        "too much memory": good.replace(cost, f"m={MAX_HASH_MEMORY_KIB + 1},t=2,p=1$"),
+        "too many passes": good.replace(cost, f"m=19456,t={MAX_HASH_TIME_COST + 1},p=1$"),
+        "too many threads": good.replace(cost, f"m=19456,t=2,p={MAX_HASH_PARALLELISM + 1}$"),
+    }
+    for name, costly_hash in costly_hashes.items():
+        settings = make_settings(OPERATOR_PASSWORD_HASH=costly_hash)
+        assert not settings.operator_sign_in_configured, name
+        assert len(settings.problems) == 1, name
+        assert "too costly" in settings.problems[0], name
+        assert "$argon2" not in settings.problems[0], name  # the value is never repeated
+
+    at_the_maximum = good.replace(
+        cost, f"m={MAX_HASH_MEMORY_KIB},t={MAX_HASH_TIME_COST},p={MAX_HASH_PARALLELISM}$"
+    )
+    assert make_settings(OPERATOR_PASSWORD_HASH=at_the_maximum).operator_sign_in_configured
+
+
+def test_hashes_from_the_hash_tool_are_inside_the_accepted_cost_range():
+    parameters = extract_parameters(hash_password("test-password-for-the-range"))
+    assert MIN_HASH_MEMORY_KIB <= parameters.memory_cost <= MAX_HASH_MEMORY_KIB
+    assert MIN_HASH_TIME_COST <= parameters.time_cost <= MAX_HASH_TIME_COST
+    assert MIN_HASH_PARALLELISM <= parameters.parallelism <= MAX_HASH_PARALLELISM

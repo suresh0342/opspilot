@@ -1005,6 +1005,32 @@ def test_record_audit_works_as_the_apps_audit_function(storage, engine):
     assert (entry.actor_role, entry.action) == ("operator", "slack_post")
 
 
+def test_audit_entry_is_stored_by_the_retry_when_the_database_was_asleep(
+    file_engine, pauses, logs, monkeypatch
+):
+    storage = Storage(file_engine, sleep=pauses.append)
+    real_begin = Session.begin
+    calls = []
+
+    def asleep_once(self):
+        calls.append("begin")
+        if len(calls) == 1:
+            raise OperationalError("INSERT", {}, Exception("the database is waking up"))
+        return real_begin(self)
+
+    monkeypatch.setattr(Session, "begin", asleep_once)
+
+    assert storage.record_audit(Role.OPERATOR.value, AuditAction.TICKET_APPROVED, "run-1/ISSUE-1")
+    assert pauses == [RETRY_PAUSE_SECONDS]
+    assert [(entry["event"], entry["operation"]) for entry in logs] == [
+        ("storage_retry", "record_audit")
+    ]
+    monkeypatch.undo()
+    with Session(file_engine) as session:
+        targets = list(session.scalars(select(AuditLogRow.target)))
+    assert targets == ["run-1/ISSUE-1"]  # stored exactly once
+
+
 def test_audit_target_cannot_make_the_entry_fail(storage, engine):
     # A sign-in name typed by a stranger: far too long and with a NUL character.
     typed_name = "bad\x00name-" + "x" * 300
@@ -1040,6 +1066,7 @@ def test_database_without_tables_fails_quietly(pauses, logs):
         ("storage_error", "save_incident"),
         ("storage_error", "list_incidents"),
         ("storage_error", "get_issues"),
+        ("storage_retry", "record_audit"),
         ("storage_error", "record_audit"),
     ]
 
@@ -1060,10 +1087,11 @@ def test_unreachable_postgres_fails_quietly_and_keeps_secrets_out_of_the_logs(
     assert storage.ping() is False
     _assert_every_operation_fails_quietly(storage)
 
-    assert pauses == [RETRY_PAUSE_SECONDS]  # only save_incident retries, and only once
-    assert len(postgres_calls) == 6  # ping, save (twice), list, issues, audit
+    # The two writes (save_incident and record_audit) retry once each. Reads do not.
+    assert pauses == [RETRY_PAUSE_SECONDS] * 2
+    assert len(postgres_calls) == 7  # ping, save (twice), list, issues, audit (twice)
     # Each log entry holds the operation and the exception type, nothing else.
-    assert [sorted(entry) for entry in logs] == [["error_type", "event", "operation"]] * 6
+    assert [sorted(entry) for entry in logs] == [["error_type", "event", "operation"]] * 7
     assert {entry["error_type"] for entry in logs} == {"OperationalError"}
     _assert_no_connection_details(json.dumps(logs))
 

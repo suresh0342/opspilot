@@ -1209,7 +1209,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "kubernetes_nginx.log (77,728 characters)",
-      "output_summary": "386 lines read, 19 groups of repeated errors and warnings found",
+      "output_summary": "386 lines read, 209 errors and warnings in 19 groups",
       "duration_ms": 3
     },
     {

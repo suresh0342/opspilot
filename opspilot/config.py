@@ -60,6 +60,21 @@ _DATABASE_SCHEMES = ("postgresql://", "postgres://", "postgresql+psycopg://", "s
 # The smallest salt and hash sizes accepted for the stored operator password hash.
 _MIN_SALT_BYTES = 8
 _MIN_HASH_BYTES = 16
+# The lowest argon2 cost accepted for that hash: the minimum OWASP recommends
+# for argon2id (19 MiB of memory, 2 passes, 1 thread). Each of the three values
+# has to reach its minimum. A cheaper hash would let somebody who gets hold of
+# it try out passwords much faster. Hashes made with make_password_hash.py are
+# far above all three values (64 MiB, 3 passes, 4 threads).
+MIN_HASH_MEMORY_KIB = 19456
+MIN_HASH_TIME_COST = 2
+MIN_HASH_PARALLELISM = 1
+# The highest cost accepted (256 MiB of memory, 10 passes, 16 threads). Every
+# sign-in attempt costs as much as the stored hash asks for, also an attempt
+# with a wrong username. A hash with a huge cost would therefore let anybody
+# keep a small server busy or use up its memory.
+MAX_HASH_MEMORY_KIB = 262144
+MAX_HASH_TIME_COST = 10
+MAX_HASH_PARALLELISM = 16
 
 
 class Settings(BaseModel):
@@ -179,6 +194,20 @@ def _check_password_hash(value: str) -> str:
         raise ValueError(message) from None
     if parameters.salt_len < _MIN_SALT_BYTES or parameters.hash_len < _MIN_HASH_BYTES:
         raise ValueError(message)
+    if (
+        parameters.memory_cost < MIN_HASH_MEMORY_KIB
+        or parameters.time_cost < MIN_HASH_TIME_COST
+        or parameters.parallelism < MIN_HASH_PARALLELISM
+    ):
+        # Complete, but made with too little cost (see MIN_HASH_MEMORY_KIB).
+        raise ValueError(f"{message} (this one is too weak: its cost is below the minimum)")
+    if (
+        parameters.memory_cost > MAX_HASH_MEMORY_KIB
+        or parameters.time_cost > MAX_HASH_TIME_COST
+        or parameters.parallelism > MAX_HASH_PARALLELISM
+    ):
+        # Complete, but checking it would cost too much (see MAX_HASH_MEMORY_KIB).
+        raise ValueError(f"{message} (this one is too costly: its cost is above the maximum)")
     return value
 
 

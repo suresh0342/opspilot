@@ -94,6 +94,11 @@ def test_escape_slack_disables_mentions_and_links():
         "glued_https://attacker.example/x and v2https://attacker.example/y",
         "_www.attacker.example and ftp://attacker.example/f and //attacker.example/g",
         "write to bob@attacker.example or mailto:bob@attacker.example",
+        # Character references: a viewer decodes them before it looks for addresses.
+        "see http&#58;&#47;&#47;attacker.example/encoded",
+        "see http&#x3a;//attacker.example/hex and http&colon;&sol;&sol;attacker.example/named",
+        "see www&#46;attacker&#46;example and bob&#64;attacker.example",
+        "&#104;ttps://attacker.example/first-letter and &lt;img src=x onerror=alert(1)&gt;",
         "`code` *bold* ~~gone~~ $x^2$",
         "first line\n# a heading\n- a list item\n1. numbered",
     ],
@@ -110,6 +115,8 @@ def test_plain_markdown_output_contains_no_links_images_emphasis_or_blocks(hosti
     # A web address may only appear inside inline code, where no viewer links it.
     plain_text = " ".join(child.content for child in children if child.type == "text")
     assert "://" not in plain_text, cleaned
+    assert "www." not in plain_text, cleaned
+    assert "@attacker" not in plain_text, cleaned
     block_types = {token.type for token in tokens}
     assert "heading_open" not in block_types
     assert sum(token.type == "list_item_open" for token in tokens) == 1  # no extra list items
@@ -117,7 +124,7 @@ def test_plain_markdown_output_contains_no_links_images_emphasis_or_blocks(hosti
 
 def test_strip_markdown_links_keeps_the_text_readable_for_inline_code():
     assert strip_markdown_links("report [v2](https://attacker.example/x).log") == "report v2.log"
-    assert strip_markdown_links("a<b>.log") == "a&lt;b&gt;.log"
+    assert strip_markdown_links("a<b> & c.log") == "a<b> & c.log"  # shown as typed in inline code
 
 
 def test_plain_markdown_keeps_command_line_double_hyphens_as_typed():
@@ -144,6 +151,26 @@ def test_plain_markdown_keeps_command_line_double_hyphens_as_typed():
 )
 def test_web_and_email_addresses_become_inline_code_not_links(text, expected):
     assert plain_markdown(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # An "&" that starts a character reference is escaped, so it is shown, not decoded.
+        ("http&#58;&#47;&#47;attacker.example", "http&amp;#58;&amp;#47;&amp;#47;attacker.example"),
+        ("&lt;b&gt; and &amp;", "&amp;lt;b&amp;gt; and &amp;amp;"),
+        # Any other "&" is an ordinary character and stays as typed.
+        ("make && make test", "make && make test"),
+        ("R&D team; a & b", "R&D team; a & b"),
+        ("if a < b && b > c", "if a &lt; b && b &gt; c"),
+    ],
+)
+def test_character_references_are_shown_as_text_and_other_ampersands_are_kept(text, expected):
+    cleaned = plain_markdown(text)
+    assert cleaned == expected
+    # A markdown viewer shows exactly what was typed.
+    rendered = MarkdownIt("commonmark").render(cleaned)
+    assert rendered == f"<p>{escape_html(text).replace('&quot;', '"')}</p>\n"
 
 
 def test_an_address_cannot_break_out_of_its_inline_code():

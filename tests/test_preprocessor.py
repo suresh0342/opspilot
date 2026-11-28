@@ -6,7 +6,12 @@ from pathlib import Path
 import pytest
 
 from opspilot import preprocessor
-from opspilot.preprocessor import build_signature, normalise_level, preprocess_log
+from opspilot.preprocessor import (
+    build_signature,
+    health_unknown,
+    normalise_level,
+    preprocess_log,
+)
 from opspilot.samples import SAMPLES, load_sample_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -135,6 +140,150 @@ def test_unknown_formats_are_guessed_from_keywords():
     assert result.level_counts == {"UNKNOWN": 1, "FATAL": 1, "ERROR": 1, "WARN": 1}
     assert [group.level for group in result.groups] == ["FATAL", "ERROR", "WARN"]
     assert {group.service for group in result.groups} == {"unknown"}
+
+
+# --- logs in an unfamiliar format: a problem must not be missed silently ------------
+
+
+def test_indented_lines_are_read_like_any_other_line():
+    text = "\n".join(
+        [
+            "    2026-11-24T08:00:01Z ERROR [inventory] stock sync failed",
+            "\t2026-11-24T08:00:02Z INFO [inventory] retry scheduled",
+        ]
+    )
+    result = preprocess_log(text)
+    assert result.parsed_lines == 2
+    assert result.level_counts == {"ERROR": 1, "INFO": 1}
+    assert result.groups[0].service == "inventory"
+    assert result.groups[0].sample_lines == [
+        "2026-11-24T08:00:01Z ERROR [inventory] stock sync failed"
+    ]
+
+
+def test_indented_log_lines_after_a_stack_trace_are_not_taken_for_the_trace():
+    text = "\n".join(
+        [
+            "  2026-11-24T08:00:01Z ERROR [a] first failure",
+            "  Caused by: java.io.IOException: disk full",
+            "  \tat com.example.Writer.write(Writer.java:10)",
+            "  2026-11-24T08:00:02Z ERROR [b] second failure",
+        ]
+    )
+    result = preprocess_log(text)
+    assert [group.service for group in result.groups] == ["a", "b"]
+    assert "disk full" in result.groups[0].signature
+
+
+def test_a_log_that_is_indented_as_a_whole_keeps_its_stack_traces_apart_from_its_lines():
+    text = "\n".join(
+        [
+            "    worker: job 17 failed",
+            "    Traceback (most recent call last):",
+            '      File "job.py", line 3, in run',
+            '        raise ValueError("bad input")',
+            "    ValueError: bad input",
+            "    worker: disk error on /dev/sdb",
+            "    worker: job 18 done",
+        ]
+    )
+    result = preprocess_log(text)
+    # The three lines of the traceback are skipped; nothing after it is swallowed.
+    assert result.level_counts == {"ERROR": 3, "UNKNOWN": 1}
+    assert [group.signature for group in result.groups] == [
+        "ERROR unknown worker: job <N> failed",
+        "ERROR unknown ValueError: bad input",
+        "ERROR unknown worker: disk error on /dev/sdb",
+    ]
+
+
+def test_json_lines_take_the_level_from_their_level_field():
+    text = "\n".join(
+        [
+            '{"ts":"2026-11-24T08:00:01Z","level":"error","msg":"payment declined","order":17}',
+            '{"ts":"2026-11-24T08:00:02Z","level":"info","msg":"request failed over to replica"}',
+            '{"ts":"2026-11-24T08:00:03Z", "severity": "WARNING", "msg": "slow query"}',
+            # Two level fields: the more serious one counts.
+            '{"ts":"2026-11-24T08:00:04Z","msg":"set log level: debug","level":"fatal"}',
+        ]
+    )
+    result = preprocess_log(text)
+    assert result.parsed_lines == 0
+    assert result.level_counts == {"ERROR": 1, "INFO": 1, "WARN": 1, "FATAL": 1}
+    assert [group.level for group in result.groups] == ["FATAL", "ERROR", "WARN"]
+    assert result.notes == []  # a level was found for every line
+
+
+def test_key_value_lines_take_the_level_from_their_level_field():
+    text = "\n".join(
+        [
+            'time="2026-11-24T08:00:01Z" level=error msg="dial tcp 10.0.0.5:5432: refused"',
+            'time="2026-11-24T08:00:02Z" level=info msg="3 retries failed, giving up later"',
+            "t=2026-11-24T08:00:03Z lvl=warn msg=slow",
+        ]
+    )
+    result = preprocess_log(text)
+    assert result.level_counts == {"ERROR": 1, "INFO": 1, "WARN": 1}
+
+
+def test_lower_case_syslog_errors_and_go_panics_are_found():
+    text = "\n".join(
+        [
+            "Nov 24 08:00:01 host-1 sshd[411]: error: maximum authentication attempts exceeded",
+            "Nov 24 08:00:02 host-1 app[77]: connection to db failed, retrying",
+            "panic: runtime error: invalid memory address or nil pointer dereference",
+            "goroutine 1 [running]:",
+            "Nov 24 08:00:03 host-1 cron[9]: job finished",
+        ]
+    )
+    result = preprocess_log(text)
+    assert result.level_counts == {"ERROR": 2, "FATAL": 1, "UNKNOWN": 2}
+    assert [group.level for group in result.groups] == ["FATAL", "ERROR", "ERROR"]
+
+
+def test_python_traceback_lines_belong_to_the_error_that_ends_them():
+    text = "\n".join(
+        [
+            "2026-11-24T08:00:01Z INFO [worker] job started",
+            "Traceback (most recent call last):",
+            '  File "/app/worker.py", line 41, in run',
+            "    result = handler(job)",
+            '  File "/app/handlers.py", line 12, in handler',
+            '    raise ValueError("unknown job type")',
+            "ValueError: unknown job type",
+        ]
+    )
+    result = preprocess_log(text)
+    assert result.level_counts == {"INFO": 1, "ERROR": 1}
+    assert only_group(text).signature == "ERROR unknown ValueError: unknown job type"
+
+
+def test_a_note_says_when_most_lines_are_in_an_unknown_format():
+    result = preprocess_log(
+        "backup started\ncopying 12 files\nerror: disk quota exceeded\nall done"
+    )
+    assert len(result.groups) == 1
+    assert result.notes == [
+        "OpsPilot does not recognise the format of 3 of 4 lines. They were only searched "
+        "for error words, so problems in them may have been missed."
+    ]
+    assert result.truncated is False  # nothing was cut: the note is about the format
+    assert health_unknown(result) is False  # a problem was found, so there is a result to show
+
+
+def test_health_is_unknown_when_nothing_is_found_in_an_unfamiliar_or_empty_file():
+    assert health_unknown(preprocess_log("backup started\ncopying 12 files\nall done"))
+    assert health_unknown(preprocess_log(""))
+    assert health_unknown(preprocess_log("\tat com.example.Main.run(Main.java:1)"))
+
+
+def test_health_is_known_for_a_quiet_log_that_is_mostly_understood():
+    known_format = (
+        "2026-11-24T08:00:01Z INFO [a] ok\n2026-11-24T08:00:02Z INFO [a] ok\n== a banner =="
+    )
+    assert not health_unknown(preprocess_log(known_format))
+    # Lines with a level field are understood well enough, also without a known layout.
+    assert not health_unknown(preprocess_log('{"level":"info","msg":"ok"}'))
 
 
 @pytest.mark.parametrize(
@@ -339,7 +488,8 @@ def test_groups_are_dropped_to_stay_inside_the_size_budget(monkeypatch):
     lines = [f"2026-11-24T02:00:00Z ERROR [svc-{n}] {'x' * 300}" for n in range(10)]
     result = preprocess_log("\n".join(lines))
     size = sum(
-        len(group.signature) + sum(len(line) for line in group.sample_lines)
+        len(group.signature + group.service + group.first_seen + group.last_seen)
+        + sum(len(line) for line in group.sample_lines)
         for group in result.groups
     )
     assert 1 <= len(result.groups) < 10
@@ -352,6 +502,24 @@ def test_very_long_lines_are_cut():
     group = only_group(line)
     assert len(group.sample_lines[0]) <= preprocessor.MAX_SAMPLE_LENGTH
     assert len(group.signature) <= preprocessor.MAX_SIGNATURE_LENGTH
+
+
+def test_service_names_and_timestamps_from_the_log_are_short_single_line_text():
+    long_service = "svc-" + "x" * 500
+    group = only_group(f"2026-11-24T08:00:01Z ERROR [{long_service}] failed")
+    assert len(group.service) == preprocessor.MAX_SERVICE_LENGTH
+    assert group.service.endswith("…")
+
+    # In an nginx access line the time is everything up to the closing bracket.
+    long_time = "24/Nov/2026:09:13:02 +0000 " + "A" * 300
+    group = only_group(f'10.0.0.1 - - [{long_time}] "GET /x HTTP/1.1" 502 1 "-"')
+    assert len(group.first_seen) == preprocessor.MAX_TIME_LENGTH
+
+    # Control characters and invisible characters (here: "right-to-left override") are removed.
+    group = only_group("2026-11-24T08:00:01Z ERROR [pay\u202ements\x1b\x07] failed\x00 again")
+    assert group.service == "payments"
+    assert group.signature == "ERROR payments failed again"
+    assert group.sample_lines == ["2026-11-24T08:00:01Z ERROR [payments] failed again"]
 
 
 def test_twenty_thousand_lines_are_processed_quickly():
@@ -371,6 +539,20 @@ def test_hostile_long_lines_do_not_slow_parsing_down():
     hostile = "ERROR 2026-11-24 02:14:07,113 " + "[" * 900 + "]" * 900 + ' "' * 50
     started = time.perf_counter()
     preprocess_log("\n".join([hostile] * 200))
+    assert time.perf_counter() - started < 2.0
+
+
+def test_hostile_runs_of_durations_and_level_fields_do_not_slow_parsing_down():
+    hostile = [
+        # Many durations glued together, ending in a letter that spoils the match.
+        "2026-11-24T02:00:00Z ERROR [a] " + "1.5s" * 490 + "x",
+        # A level field that never gets its value.
+        "level" + " " * 1_990,
+        "level " * 330,
+        "level=" * 330,
+    ]
+    started = time.perf_counter()
+    preprocess_log("\n".join(hostile * 100))
     assert time.perf_counter() - started < 2.0
 
 

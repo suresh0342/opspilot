@@ -12,7 +12,7 @@ JSON-schema mode supports a limited set of schema features. Extra rules (text
 length, value ranges) are enforced by validators after the model answers.
 """
 
-import re
+import unicodedata
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
@@ -80,23 +80,31 @@ class AgentStatus(StrEnum):
 # Text cleaning used by the validators below
 # --------------------------------------------------------------------------
 
-# Control characters (except tab and newline, which are turned into spaces by
-# the whitespace collapse below). They have no place in titles or log lines
-# and can be used to hide content.
-_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Unicode categories of characters that cannot be seen. "Cc" are control
+# characters. "Cf" are formatting characters such as zero-width spaces,
+# text-direction marks and language tags. They have no place in titles or log
+# lines and can be used to hide text or to change the order it is shown in.
+_HIDDEN_CATEGORIES = ("Cc", "Cf")
 
 
 def clean_text(value: str, max_length: int) -> str:
     """Return ``value`` as tidy single-line text.
 
-    Removes control characters, collapses runs of whitespace (including line
-    breaks) into single spaces and shortens the text to ``max_length``.
+    Removes characters that cannot be seen, collapses runs of whitespace
+    (including line breaks) into single spaces and shortens the text to
+    ``max_length``.
 
     Raises:
         ValueError: if nothing is left after cleaning.
     """
-    text = _CONTROL_CHARS.sub("", value)
-    text = " ".join(text.split())
+    # Whitespace is kept at first (tabs and line breaks are control characters
+    # too); the line after this one turns every run of it into a single space.
+    visible = "".join(
+        char
+        for char in value
+        if char.isspace() or unicodedata.category(char) not in _HIDDEN_CATEGORIES
+    )
+    text = " ".join(visible.split())
     if not text:
         raise ValueError("text must not be empty")
     if len(text) > max_length:
@@ -115,6 +123,9 @@ ShortText = Annotated[str, _cleaner(160)]
 MediumText = Annotated[str, _cleaner(500)]
 LongText = Annotated[str, _cleaner(1500)]
 LogLineText = Annotated[str, _cleaner(500)]
+# Values copied out of a log line by the pre-processor.
+ServiceText = Annotated[str, _cleaner(80)]
+TimestampText = Annotated[str, _cleaner(40)]
 
 
 # --------------------------------------------------------------------------
@@ -126,12 +137,12 @@ class ErrorGroup(BaseModel):
     """Repeated log lines that share the same normalised message (signature)."""
 
     group_id: str = Field(description="Stable ID such as G1, used by the LLM to cite evidence")
-    signature: str = Field(description="Message with numbers, IDs and addresses replaced")
+    signature: ShortText = Field(description="Message with numbers, IDs and addresses replaced")
     level: str = Field(description="Log level in upper case, for example ERROR or WARN")
-    service: str = Field(description="Service or component that wrote the lines")
+    service: ServiceText = Field(description="Service or component that wrote the lines")
     count: int = Field(ge=1, description="How many lines belong to this group")
-    first_seen: str | None = Field(default=None, description="Timestamp of the first line")
-    last_seen: str | None = Field(default=None, description="Timestamp of the last line")
+    first_seen: TimestampText | None = Field(default=None, description="Time of the first line")
+    last_seen: TimestampText | None = Field(default=None, description="Time of the last line")
     sample_lines: list[LogLineText] = Field(description="A few raw lines, used as evidence")
 
 
@@ -192,8 +203,8 @@ class Issue(IssueDraft):
     id: str = Field(description="Stable ID such as ISSUE-1")
     evidence_lines: list[LogLineText] = Field(description="Raw log lines that show the problem")
     occurrences: int = Field(ge=1, description="Total number of matching log lines")
-    first_seen: str | None = None
-    last_seen: str | None = None
+    first_seen: TimestampText | None = None
+    last_seen: TimestampText | None = None
 
 
 # --------------------------------------------------------------------------

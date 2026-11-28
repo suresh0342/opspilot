@@ -25,11 +25,12 @@ from opspilot.models import (
     JiraTicket,
     Remediation,
     Role,
-    Severity,
     SlackResult,
+    describe_severity_counts,
     sort_by_severity,
 )
 from opspilot.safety import escape_slack
+from opspilot.wording import plural
 
 MAX_TOP_FIXES = 3
 HEADER_TEXT = "OpsPilot incident summary"
@@ -90,20 +91,12 @@ def _section(title: str, items: list[str]) -> dict[str, Any]:
     return {"type": "section", "text": _mrkdwn(text)}
 
 
-def _plural(count: int, noun: str) -> str:
-    """Return a count with its noun, for example ``1 issue`` or ``1,234 lines``."""
-    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
-
-
-def _fallback_text(counts: Counter[Severity], file_name: str) -> str:
+def _fallback_text(issues: list[Issue], file_name: str) -> str:
     """Build the short plain text Slack shows in notifications (counts only)."""
-    total = sum(counts.values())
-    if total == 0:
+    if not issues:
         return f"OpsPilot: no issues found in {file_name}"
-    by_severity = ", ".join(
-        f"{counts[severity]} {severity.value}" for severity in SEVERITY_ORDER if counts[severity]
-    )
-    return f"OpsPilot: {_plural(total, 'issue')} ({by_severity}) in {file_name}"
+    by_severity = describe_severity_counts(issues)  # "2 critical, 1 high"
+    return f"OpsPilot: {plural(len(issues), 'issue')} ({by_severity}) in {file_name}"
 
 
 def _top_fix_items(issues: list[Issue], remediations: list[Remediation]) -> list[str]:
@@ -171,7 +164,7 @@ def build_slack_payload(
     ]
     top_fixes = _top_fix_items(issues, remediations) or ["No issues found."]
     tickets = _ticket_items(jira_tickets, issues) or ["No tickets were created."]
-    footer = f"Source: {file_name} · {_plural(lines_analysed, 'line')} analysed"
+    footer = f"Source: {file_name} · {plural(lines_analysed, 'line')} analysed"
     blocks = [
         {"type": "header", "text": {"type": "plain_text", "text": HEADER_TEXT}},
         {"type": "section", "fields": count_fields},
@@ -179,7 +172,7 @@ def build_slack_payload(
         _section("JIRA tickets", tickets),
         {"type": "context", "elements": [_mrkdwn(footer)]},
     ]
-    return {"text": _fallback_text(counts, file_name), "blocks": blocks}
+    return {"text": _fallback_text(issues, file_name), "blocks": blocks}
 
 
 def send_notification(

@@ -20,15 +20,8 @@ from opspilot.errors import OpsPilotError
 from opspilot.graph import PipelineDeps
 from opspilot.llm import OpenRouterLLM
 from opspilot.logging_setup import configure_logging
-from opspilot.models import (
-    AgentStatus,
-    AgentTrace,
-    ApprovalDecision,
-    Role,
-    RunResult,
-    sort_by_severity,
-)
-from opspilot.pipeline import PipelineRunner, RunStatus, new_run_id
+from opspilot.models import AgentStatus, AgentTrace, Role, RunResult, sort_by_severity
+from opspilot.pipeline import PipelineRunner, new_run_id
 from opspilot.samples import SAMPLES, SAMPLES_DIR
 from opspilot.state import PIPELINE_STEPS
 from opspilot.uploads import safe_filename, validate_upload
@@ -54,6 +47,9 @@ def print_trace_row(row: AgentTrace) -> None:
 
 def print_report(result: RunResult) -> None:
     """Print the issues, the fixes and the runbook."""
+    if result.preprocess is not None:
+        for note in result.preprocess.notes:
+            print(f"\nNote: {note}")
     fixes = {fix.issue_id: fix for fix in result.remediations}
     print(f"\nISSUES ({len(result.issues)})")
     for issue in sort_by_severity(result.issues):
@@ -120,18 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         source_kind="sample" if is_sample else "upload",
         role=Role.GUEST,
     )
-    for row in runner.advance(run_id):
+    # On the command line the decision at the approval gate comes from a flag.
+    for row in runner.advance_unattended(run_id, approve_all=not args.reject_all):
         print_trace_row(row)
-    if runner.status(run_id) is RunStatus.AWAITING_APPROVAL:
-        # The approval gate. On the command line the decision comes from a flag.
-        waiting = runner.pending_approval(run_id)
-        approved = [] if args.reject_all else waiting
-        print(
-            f"  [decision] {len(approved)} of {len(waiting)} critical issue(s) approved (dry run)"
-        )
-        runner.decide(run_id, ApprovalDecision(approved_issue_ids=approved))
-        for row in runner.advance(run_id):
-            print_trace_row(row)
     result = runner.result(run_id)
     runner.forget(run_id)
 

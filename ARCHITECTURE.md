@@ -142,8 +142,10 @@ flowchart LR
   passes the guest role and has no storage. It posts nothing to Slack, creates no ticket and
   saves or audits nothing.
 - **Pipeline.** `PipelineRunner` hides LangGraph behind a few methods: `begin`, `advance`,
-  `status`, `pending_approval`, `decide`, `result` and `forget`. The graph calls the
-  pre-processor and the agents in `opspilot/agents/`.
+  `status`, `pending_approval`, `decide`, `result` and `forget`. The command line and the
+  scripts have no person at the approval gate, so they use `advance_unattended`, which decides
+  by rule and runs to the end. The graph calls the pre-processor and the agents in
+  `opspilot/agents/`.
 - **LLM client.** `OpenRouterLLM` in `opspilot/llm.py` holds one `ChatOpenAI` client per model.
   Both clients point at OpenRouter. The agents only know the small `StructuredLLM` protocol, so
   tests can pass a fake.
@@ -155,9 +157,10 @@ flowchart LR
   `record_audit` method is handed to the pipeline as the audit function (`PipelineDeps.audit`).
   The approval node and the Slack and JIRA clients call that function.
 
-Some objects are shared and some are private. `get_settings`, `get_llm` and `get_storage` in
-`opspilot/ui/session.py` are cached with `st.cache_resource`: all visitors share one settings
-object, one LLM client and one database connection pool. The sign-in state (`AuthSession`), the
+Some objects are shared and some are private. `get_settings`, `get_llm`, `get_storage` and
+`get_guest_run_budget` in `opspilot/ui/session.py` are cached with `st.cache_resource`: all
+visitors share one settings object, one LLM client, one database connection pool and one counter
+of live guest runs (`GuestRunBudget` in `opspilot/quota.py`). The sign-in state (`AuthSession`), the
 `PipelineRunner` with its checkpointer and the current run live in `st.session_state`: one copy
 per browser session.
 
@@ -233,6 +236,9 @@ fails.
 - The UI saves the incident after the run has finished (`save_to_history` in
   `opspilot/ui/analysis.py`). The graph does not write incidents. Guest runs and failed runs are
   not saved.
+- Between the end of the cookbook step and the pause, and again between the decision and the
+  saved incident, the UI does not redraw the page (see
+  [A run as the UI sees it](#5-a-run-as-the-ui-sees-it)).
 - A guest run follows the same sequence, but the calls to Jira and Slack are replaced by dry-run
   results and no audit entry is written.
 
@@ -329,27 +335,40 @@ bottom on every click. `render_analysis_page` in `opspilot/ui/analysis.py` looks
 `CurrentRun` object in `st.session_state` and draws the matching view:
 
 - **Running.** `_drive_run` loops over `runner.advance(run_id)` and redraws the trace for every
-  row it gets.
-- **Awaiting approval.** The graph paused. `_drive_run` stores the waiting issue IDs and a
+  row it gets, up to the end of the cookbook step. From there `_finish_quietly` takes over: it
+  reads the remaining rows without drawing anything, while a spinner is shown.
+- **Awaiting approval.** The graph paused. `_finish_quietly` stores the waiting issue IDs and a
   preview of the results, and the next script run shows the approval form
   (`render_approval_panel`). Submitting the form calls `runner.decide`, and the run is running
   again.
 - **Finished.** The stream ended, either because the last step is done or because a step failed
-  and the rest was skipped. `_drive_run` takes the result, saves an operator run to the history
-  and calls `runner.forget`.
+  and the rest was skipped. `_finish_quietly` takes the result, saves an operator run to the
+  history and calls `runner.forget`.
 
 **How an interrupted script run continues.** Streamlit stops the running script when the visitor
-clicks something. If that happens inside the loop of `_drive_run`, the code after the loop in
-`advance` never runs, so the status stays `RUNNING`. The next script run sees a run without a
-result and calls `_drive_run` again. `advance` then asks `_next_input` what to send to the
-graph: the initial state on the first call, `Command(resume=...)` after a decision, and `None`
-in every other case. `None` tells LangGraph to continue from the last saved checkpoint. The test
+clicks something. It can only do that at a moment when the script draws something. If it happens
+inside the loop of `_drive_run`, the code after the loop in `advance` never runs, so the status
+stays `RUNNING`. The next script run sees a run without a result and calls `_drive_run` again.
+`advance` then asks `_next_input` what to send to the graph: the initial state on the first
+call, `Command(resume=...)` after a decision, and `None` in every other case. `None` tells
+LangGraph to continue from the last saved checkpoint. The test
 `test_an_interrupted_run_continues_where_it_stopped` in `tests/test_pipeline.py` checks that
 finished steps are not repeated.
 
-Two more rules protect this state machine. A live run is counted against the guest limit when
-it starts, so interrupting runs does not get around the limit. While a run is running or waiting,
-`live_run_block_reason` refuses to start a second one.
+**Why the last steps are not drawn live.** A step that is stopped half-way has done its work but
+has not saved its result, so it runs again when the run continues. For the three LLM steps that
+costs one more LLM call and nothing else. The steps after the runbook are different, because
+they send things: the approval gate writes audit entries, the JIRA step creates tickets and the
+last step posts to Slack. Running one of them twice would create duplicates. So `_finish_quietly`
+makes no Streamlit call at all until the run has paused or finished and its outcome is stored in
+`CurrentRun`. A click during that time is handled afterwards. The test
+`test_nothing_is_drawn_while_tickets_and_messages_are_being_sent` in `tests/test_app.py` checks
+this.
+
+Three more rules protect this state machine. A live run is counted against the guest limits
+when it starts, so interrupting runs does not get around them. While a run is running or
+waiting, `live_run_block_reason` refuses to start a second one. A run that failed before the AI
+produced anything is given back to the visitor (`_give_back_unused_quota`).
 
 "Replay saved run" uses the same views but runs nothing. `_play_replay` shows the recorded trace
 rows one by one and then the recorded result.
@@ -410,9 +429,11 @@ All three LLM agents use the same path through `opspilot/llm.py`.
    each call fast.
 4. If the call raises an error or times out, the same request goes to the fallback model. Only
    the type of the error is logged. If no model answers, `LLMUnavailableError` is raised.
-5. If a model answered but the answer does not fit the Pydantic model, `InvalidOutputError` is
-   raised. The Pydantic models also clean and limit the text: `clean_text` removes control
-   characters, joins lines and cuts the length.
+5. If a model answered but the answer does not fit the Pydantic model, is not JSON or was cut
+   off at the token limit, `InvalidOutputError` is raised. This is not an outage, so the
+   fallback model is not asked. The Pydantic models also clean and limit the text: `clean_text`
+   removes control characters and other characters that cannot be seen, joins lines and cuts
+   the length.
 6. The agent's `validate` function applies the rules that a schema cannot express and builds
    the final objects. The classifier checks that every cited group ID exists. The Remediation
    Agent checks for exactly one remediation per issue. The Cookbook Agent checks that no text is
@@ -440,15 +461,15 @@ boundary has its own defence.
 | Boundary | Risk | What the code does | Where |
 |----------|------|--------------------|-------|
 | Upload | Wrong file type, very large or binary file, hostile file name | Checks in this order: the extension is `.log` or `.txt`, the file is not empty, the size is within the limit of the role, no NUL bytes, valid UTF-8, not only blank space. The file name keeps only its last path part, loses control and invisible characters and is cut to 120 characters. Error messages never repeat the name or the content. | `opspilot/uploads.py` |
-| Pre-processing | A line that makes parsing slow, a huge input | Simple patterns, anchored at the start of the line. Limits: 20,000 lines, 2,000 characters per line, 40 groups, 3 sample lines of 500 characters per group and 32,000 characters for all groups together. Log text is only read as data. | `opspilot/preprocessor.py` |
+| Pre-processing | A line that makes parsing slow, a huge input, a format that hides errors | Simple patterns, anchored at the start of the line, with parts that cannot overlap. Limits: 20,000 lines, 2,000 characters per line, 40 groups, 3 sample lines of 500 characters per group, 80 characters for a service name, 40 for a timestamp and 32,000 characters for all groups together. Log text is only read as data. A line in an unknown format is still searched for a level field and for error words. A file in which nothing is found and most lines are not understood stops the run (`health_unknown`), so it is never reported as healthy. | `opspilot/preprocessor.py`, `opspilot/graph.py` |
 | Prompt | Prompt injection: log text that tries to instruct the model | System prompts contain rules only, and each one ends with `SECURITY_RULES`. Data enters only through `wrap_untrusted`: JSON between `untrusted_log_data` tags, with every angle bracket written as a JSON unicode escape, so the data cannot close the block. A reminder of the task follows the data. Only the fields a model needs are sent. IDs that are repeated outside the block pass `format_ids`. | `opspilot/prompts.py`, `opspilot/safety.py` |
-| LLM answer | Invented values, extra fields, hostile or very long text | Strict JSON schema at the provider. Pydantic models with `extra="forbid"` and enums for severity and category. `clean_text` limits text to 160, 500 or 1,500 characters. Evidence lines, counts and timestamps are copied by code from the pre-processor, never written by the LLM. | `opspilot/models.py`, `opspilot/agents/` |
-| Markdown (runbook) | Links, images, HTML, fake headings or list items | `plain_markdown` runs on every LLM text: links and images are reduced to their visible text, angle brackets are escaped, characters with a meaning in markdown get a backslash, and line breaks are removed. Bare web and email addresses are shown as inline code, so the viewer does not turn them into links. Code decides the layout. The file name is shown as inline code. `st.markdown` is used without HTML support. | `opspilot/agents/cookbook.py`, `opspilot/safety.py`, `opspilot/ui/results.py` |
+| LLM answer | Invented values, extra fields, hostile or very long text | Strict JSON schema at the provider. Pydantic models with `extra="forbid"` and enums for severity and category. `clean_text` removes control characters and invisible characters (zero-width, text direction) and limits text to 160, 500 or 1,500 characters. Evidence lines, counts and timestamps are copied by code from the pre-processor, never written by the LLM. | `opspilot/models.py`, `opspilot/agents/` |
+| Markdown (runbook) | Links, images, HTML, fake headings or list items | `plain_markdown` runs on every LLM text: links and images are reduced to their visible text, angle brackets and the `&` of a character reference are escaped, characters with a meaning in markdown get a backslash, and line breaks are removed. Bare web and email addresses are shown as inline code, so the viewer does not turn them into links. Code decides the layout. The file name is shown as inline code. `st.markdown` is used without HTML support. | `opspilot/agents/cookbook.py`, `opspilot/safety.py`, `opspilot/ui/results.py` |
 | HTML (browser) | Markup or script from a log line or from the LLM | Every HTML builder passes text through `escape_html`. Evidence lines and payloads are shown with `st.code`. Widget labels never contain text from the log or the LLM. A ticket link is only shown for an `https://` URL built by the JIRA client. | `opspilot/ui/`, `opspilot/safety.py` |
 | Slack | Mentions such as `<!channel>`, links, a broken layout | `_safe` puts each untrusted text on one line, escapes `&`, `<` and `>` with `escape_slack` and limits the length. Text objects are sent with `verbatim` switched on. The only links are ticket links built by code, and only for a clean `https://` URL. Sections stay below Slack's limit of 3,000 characters. | `opspilot/agents/notifier.py` |
 | JIRA | Markup in the ticket, a hostile ticket key in the answer | The description is an Atlassian Document Format tree of plain text nodes, which JIRA does not read as markup. The summary is one line of at most 255 characters. Labels are fixed by code. Answers from JIRA are validated, and a ticket key must match `^[A-Z][A-Z0-9_]+-[0-9]+$` before it becomes a link. | `opspilot/integrations/jira.py` |
 | Database | SQL injection, values that do not fit | Statements are built with SQLAlchemy, and values travel as bound parameters. `_fit` removes NUL characters and cuts text to the column size. CHECK constraints limit roles, severities, categories and actions. | `opspilot/storage/repository.py`, `opspilot/storage/schema.py` |
-| Application logs | Secrets or log content in the logs | `log_event` writes event names and small facts. Exceptions are logged by type only. `redact` masks known secret values and text that looks like a secret. URLs, headers and bodies of HTTP calls are not logged. | `opspilot/logging_setup.py`, `opspilot/integrations/http.py` |
+| Application logs | Secrets or log content in the logs | `log_event` writes event names and small facts. `log_failure` logs an exception by its type and the place in the code, never with its message. `redact` masks known secret values and text that looks like a secret. URLs, headers and bodies of HTTP calls are not logged. | `opspilot/logging_setup.py`, `opspilot/integrations/http.py` |
 
 The LLM has no tools, and the JIRA Agent and the Notification Agent are plain code. So even a
 successful prompt injection could only change what the LLM says: the issues it reports, their
@@ -480,7 +501,7 @@ order.
 | The call fails, also on the one retry | Dry run. The note says that JIRA could not be reached. |
 | HTTP 400 that blames the `priority` field | The ticket is sent once more without a priority and with the label `severity-<level>`. |
 | The answer is not HTTP 201 | Dry run. The note gives the status code. |
-| HTTP 201 without a valid ticket key | Shown as a dry run. The note says that JIRA accepted the ticket but sent no valid key, and to check the JIRA board. |
+| HTTP 201 without a valid ticket key | The ticket counts as created: audit entry `jira_ticket_created`, but no key and no link are shown. The note says to look for it on the JIRA board. |
 | None of the above | The ticket is created. Audit entry `jira_ticket_created`. |
 
 More rules:
@@ -505,13 +526,14 @@ message and keeps the results that already exist.
 | Where | What is caught | What happens |
 |-------|----------------|--------------|
 | `_traced` in `opspilot/graph.py` | An `OpsPilotError` raised by a step | The step is shown as failed with the error's `user_message`. The message is stored in `state["error"]`. |
-| `_traced` | Any other exception | The same, with the fixed text "Something went wrong in this step. Please try again." Only the type of the exception is logged. |
-| Later steps | `state["error"]` is set | Each one adds a "skipped" row and does nothing. The route after `cookbook` goes straight to `notifier`, which is skipped too. A failed run sends no Slack message. |
+| `_traced` | Any other exception | The same, with the fixed text "Something went wrong in this step. Please try again." Only the type of the exception and the place in the code are logged. |
+| The pre-processor step | A file in which nothing was found and most lines were not understood, or a file without log lines | The step fails with an explanation of the formats OpsPilot reads. "No issues" would only be a guess. |
+| Later steps | `state["error"]` is set | Each one adds a "skipped" row and does nothing. The route after `cookbook` goes straight to `notifier`, which is skipped too. A failed run sends no Slack message. `complete_trace` adds a "skipped" row for the two steps that were not reached. |
 | `PipelineRunner.advance` | Anything that still escapes from the graph | The run is marked as crashed, and `result` reports the same fixed text. |
-| `generate_validated` | Invalid LLM output | One retry, then `AgentError`. |
+| `generate_validated` | Invalid LLM output (wrong shape, not JSON, cut off, or a broken rule of the agent) | One retry on the same model with the broken rule as feedback, then `AgentError`. |
 | `OpenRouterLLM.generate` | A model call that fails or times out | The fallback model, then `LLMUnavailableError`. |
 | `post_to_slack`, `create_ticket` | Connection errors and unexpected status codes | A dry-run result with a note. The run goes on. |
-| `Storage` methods | Database errors | `False` or `None`. The UI says that the run was not saved or that the history is not available. |
+| `Storage` methods | Database errors | A write (saving a run, an audit entry) is tried once more after a connection problem. Then `False` or `None`. The UI says that the run was not saved or that the history is not available. |
 | `build_settings` | A setting with a wrong format | The value is dropped, and a message is added to `Settings.problems`. |
 | `validate_upload` | A file that cannot be analysed | `UploadError` with a message that says what to do. |
 | `app.py` | Any exception while a page is drawn | "Something went wrong on our side. Please reload the page and try again." |
@@ -522,7 +544,8 @@ carry a `user_message` that is safe to show: plain language, no stack trace, no 
 Python error details either. A run that failed is not saved to the history.
 
 Logs go to stderr as one JSON object per line (`opspilot/logging_setup.py`). They contain event
-names, counts, durations and exception types.
+names, counts, durations, exception types and the place in the code where an exception was
+raised. They never contain the message of an exception.
 
 ## Configuration loading
 
@@ -537,7 +560,7 @@ names are used in every source.
 3. `build_settings` removes surrounding spaces and one pair of quotes, skips empty values and
    runs a format check per name. Examples: a model must look like `provider/model-name`, the
    Slack webhook must start with `https://hooks.slack.com/`, the password hash must be a
-   complete argon2id hash.
+   complete argon2id hash whose cost is neither too low nor too high.
 4. A value that fails its check is dropped. A message that does not contain the value is added
    to `Settings.problems`. Only that one feature is switched off. Loading never raises.
 5. Secret values are wrapped in `SecretStr`, so they show as stars if a settings object is ever
@@ -554,7 +577,7 @@ The rest of the code asks the settings object simple questions: `llm_configured`
 
 ## Testing strategy
 
-The suite has more than 800 tests and runs with `pytest` in a few seconds. It is fully offline.
+The suite has about 1,000 tests and runs with `pytest` in a few seconds. It is fully offline.
 
 **Safety nets** (`tests/conftest.py`, applied to every test automatically):
 
@@ -567,6 +590,9 @@ The suite has more than 800 tests and runs with `pytest` in a few seconds. It is
 **Test doubles**:
 
 - `FakeLLM` in `tests/fakes.py` returns scripted answers and records the prompts it received.
+- `tests/test_llm.py` runs the real `ChatOpenAI` client and replaces only its HTTP layer
+  (`httpx.MockTransport`). These tests show how the app reacts to what a model really sends
+  back: a good answer, an error status, an answer that breaks the schema or one that is cut off.
 - `respx` mocks the HTTP calls to Slack and JIRA.
 - SQLite, in memory or in a temporary file, stands in for Postgres.
 - Time is passed in: the sign-in functions accept `now`, and the retry helpers accept a `sleep`
@@ -579,8 +605,8 @@ The suite has more than 800 tests and runs with `pytest` in a few seconds. It is
 |-------|-------|---------------|
 | Unit | A test file for nearly every module, for example `test_preprocessor.py`, `test_auth.py`, `test_storage.py` | Each rule alone: every log format, lockout and timeout, upload checks, constraints, redaction |
 | Agents | `test_classifier.py`, `test_remediation.py`, `test_cookbook.py`, `test_jira_agent.py`, `test_notifier.py` | Validation of LLM answers, the retry, payloads and escaping |
-| Pipeline | `test_pipeline.py` | The real graph with a fake LLM: the pause at the gate, the path without critical issues, roles, failures, an interrupted run |
-| UI | `test_app.py` | The real `app.py`, run headless with Streamlit's `AppTest`: sign-in, guest limit, approval, replay, history, the app without a database |
+| Pipeline | `test_pipeline.py`, `test_run_cli.py` | The real graph with a fake LLM: the pause at the gate, the path without critical issues, roles, failures, an unreadable log, an interrupted run, the command line |
+| UI | `test_app.py` | The real `app.py`, run headless with Streamlit's `AppTest`: sign-in, guest limits, uploads, approval, replay, history, the app without a database |
 
 **Security tests** are part of the suite. `tests/test_prompts.py` feeds hostile log lines,
 including the fixture `tests/fixtures/prompt_injection.log`, through the prompt builders and
@@ -597,4 +623,4 @@ committed saved run must be complete and a pure dry run.
 are checked by hand with `python check_setup.py`.
 
 CI (`.github/workflows/ci.yml`) runs the lint, the formatting check, the tests, `pip-audit` and
-the secret scan on every push and pull request.
+the secret scan on every push to `main` and on every pull request.

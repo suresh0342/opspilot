@@ -72,7 +72,10 @@ def _render_operator_card() -> None:
                 max_chars=auth.MAX_CREDENTIAL_LENGTH,
                 autocomplete="current-password",
             )
-            submitted = st.form_submit_button("Sign in", width="stretch", disabled=wait > 0)
+            # The button stays usable during a lockout: a disabled button would not
+            # come back by itself when the wait is over. The lockout is enforced in
+            # auth.sign_in_operator, which refuses every attempt until then.
+            submitted = st.form_submit_button("Sign in", width="stretch")
         if submitted:
             # Every attempt, successful or not, is written to the audit log.
             result = auth.sign_in_operator(

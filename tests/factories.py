@@ -5,7 +5,15 @@ Every value here is fake. Nothing in this file is a real credential.
 
 from datetime import UTC, datetime
 
-from opspilot.config import Settings, build_settings
+from argon2 import PasswordHasher
+
+from opspilot.config import (
+    MIN_HASH_MEMORY_KIB,
+    MIN_HASH_PARALLELISM,
+    MIN_HASH_TIME_COST,
+    Settings,
+    build_settings,
+)
 from opspilot.models import (
     AgentStatus,
     AgentTrace,
@@ -39,6 +47,14 @@ FAKE_ENV: dict[str, str] = {
     "DATABASE_URL": "sqlite://",
 }
 
+# argon2 is slow on purpose. This hasher uses the lowest cost that config.py
+# accepts for OPERATOR_PASSWORD_HASH, so one hash takes about 15 ms.
+_MINIMUM_COST_HASHER = PasswordHasher(
+    time_cost=MIN_HASH_TIME_COST,
+    memory_cost=MIN_HASH_MEMORY_KIB,
+    parallelism=MIN_HASH_PARALLELISM,
+)
+
 
 def make_settings(**overrides: str | None) -> Settings:
     """Build fully configured fake settings.
@@ -47,6 +63,16 @@ def make_settings(**overrides: str | None) -> Settings:
     example ``make_settings(SLACK_WEBHOOK_URL=None)``.
     """
     return build_settings({**FAKE_ENV, **overrides})
+
+
+def make_password_hash(password: str) -> str:
+    """Return an argon2id hash of ``password`` that the settings accept.
+
+    Use it for ``OPERATOR_PASSWORD_HASH``, for example
+    ``make_settings(OPERATOR_PASSWORD_HASH=make_password_hash("test-password"))``.
+    The hash has exactly the minimum cost, which keeps the tests fast.
+    """
+    return _MINIMUM_COST_HASHER.hash(password)
 
 
 def make_group(**overrides) -> ErrorGroup:

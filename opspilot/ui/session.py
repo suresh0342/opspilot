@@ -21,6 +21,7 @@ from opspilot.llm import OpenRouterLLM, StructuredLLM
 from opspilot.logging_setup import configure_logging, get_logger, log_event
 from opspilot.models import AgentTrace, RunResult
 from opspilot.pipeline import PipelineRunner
+from opspilot.quota import GuestRunBudget
 from opspilot.storage.db import get_engine
 from opspilot.storage.repository import Storage
 
@@ -73,6 +74,12 @@ def get_llm() -> StructuredLLM | None:
 def get_storage() -> Storage:
     """Return the shared database access. It works (as a no-op) without a database."""
     return Storage(get_engine(get_settings()))
+
+
+@st.cache_resource(show_spinner=False)
+def get_guest_run_budget() -> GuestRunBudget:
+    """Return the one counter of live guest runs that all sessions share."""
+    return GuestRunBudget()
 
 
 def auth_session() -> AuthSession:

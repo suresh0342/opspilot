@@ -1,14 +1,19 @@
 """Tests for sign-in, lockout, session timeout and the guest quota.
 
 No password hash is stored in this file: every hash is made while the tests
-run. Time never passes for real either: the tests hand in ``now``.
+run. The tests do not wait for a lockout or a timeout to pass either: they
+hand in ``now``.
 """
 
 import dataclasses
 import hmac
 import logging
+import re
+import threading
+import time
 import types
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 
 import argon2
 import pytest
@@ -19,6 +24,7 @@ from opspilot.audit import ANONYMOUS_ACTOR, AUDIT_ACTORS, AuditAction
 from opspilot.auth import (
     GUEST_MAX_LIVE_RUNS,
     LOCKOUT_SECONDS,
+    MAX_CONCURRENT_PASSWORD_CHECKS,
     MAX_CREDENTIAL_LENGTH,
     MAX_FAILED_ATTEMPTS,
     SESSION_TIMEOUT_SECONDS,
@@ -29,6 +35,7 @@ from opspilot.auth import (
     is_session_expired,
     live_runs_left,
     record_live_run,
+    refund_live_run,
     seconds_until_unlock,
     sign_in_operator,
     sign_out,
@@ -37,22 +44,25 @@ from opspilot.auth import (
 )
 from opspilot.config import Settings
 from opspilot.models import Role
-from tests.factories import FAKE_ENV, make_settings
+from tests.factories import FAKE_ENV, make_password_hash, make_settings
 
 USERNAME = FAKE_ENV["OPERATOR_USERNAME"]
 PASSWORD = "test-only-operator-password"
 WRONG_PASSWORD = "test-only-wrong-password"
 START = 1_000_000.0  # the "current time" of tests that control the clock
 
-# argon2 is slow on purpose. The tests make their hashes with the cheapest
-# possible settings; checking a hash works whatever settings it was made with.
-CHEAP_HASHER = argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+# Makes hashes whose five argon2 settings all differ from the library's
+# defaults. config.py would refuse such a hash (too little memory), so the
+# tests that use one build their ``Settings`` directly.
+UNUSUAL_HASHER = argon2.PasswordHasher(
+    time_cost=4, memory_cost=1024, parallelism=2, hash_len=24, salt_len=12
+)
 
 
 @pytest.fixture(scope="module")
 def settings() -> Settings:
     """Settings with an operator account whose password is ``PASSWORD``."""
-    return make_settings(OPERATOR_PASSWORD_HASH=CHEAP_HASHER.hash(PASSWORD))
+    return make_settings(OPERATOR_PASSWORD_HASH=make_password_hash(PASSWORD))
 
 
 @pytest.fixture
@@ -85,18 +95,31 @@ def logged(monkeypatch) -> list[tuple[str, dict]]:
 def dummy_hashes_made(monkeypatch) -> Iterator[list[str]]:
     """Start without a dummy hash and remember every dummy hash that gets made.
 
-    The dummy hashes are made with the cheap settings, to keep the tests fast.
+    argon2 runs for real and every hash it makes is recorded. The tests that
+    use this fixture make no other hash, so each recorded one is a dummy hash.
     """
     made: list[str] = []
+    real_hash = argon2.PasswordHasher.hash
 
-    def cheap_hash_password(password):
-        made.append(CHEAP_HASHER.hash(password))
+    def recording_hash(hasher, password):
+        made.append(real_hash(hasher, password))
         return made[-1]
 
-    monkeypatch.setattr(auth, "hash_password", cheap_hash_password)
-    auth._dummy_hash.cache_clear()
+    monkeypatch.setattr(argon2.PasswordHasher, "hash", recording_hash)
+    auth._make_dummy_hash.cache_clear()
     yield made
-    auth._dummy_hash.cache_clear()  # later tests make their own, real dummy hash
+    auth._make_dummy_hash.cache_clear()  # later tests make their own dummy hashes
+
+
+def free_password_check_slots() -> int:
+    """Count the free slots of the limit on password checks, without waiting for one."""
+    slots = auth._PASSWORD_CHECK_SLOTS
+    free = 0
+    while slots.acquire(blocking=False):
+        free += 1
+    for _ in range(free):
+        slots.release()
+    return free
 
 
 class AuditRecorder:
@@ -122,6 +145,7 @@ def test_limits_match_the_product_rules():
     assert SESSION_TIMEOUT_SECONDS == 30 * 60
     assert GUEST_MAX_LIVE_RUNS == 3
     assert MAX_CREDENTIAL_LENGTH == 256
+    assert MAX_CONCURRENT_PASSWORD_CHECKS == 2
 
 
 # --------------------------------------------------------------------------
@@ -178,10 +202,11 @@ def test_hash_from_hash_password_works_with_non_ascii_credentials():
 
 
 def test_without_an_operator_account_nobody_is_accepted():
-    password_hash = CHEAP_HASHER.hash(PASSWORD)
+    password_hash = make_password_hash(PASSWORD)
     no_hash = make_settings()  # the factory sets a username but no password hash
     no_username = make_settings(OPERATOR_USERNAME=None, OPERATOR_PASSWORD_HASH=password_hash)
     neither = make_settings(OPERATOR_USERNAME=None)
+    assert no_username.operator_password_hash is not None  # the hash itself is accepted
     assert not verify_operator_credentials(USERNAME, PASSWORD, no_hash)
     assert not verify_operator_credentials(USERNAME, PASSWORD, no_username)
     # An empty username equals the stand-in username and the password fits the
@@ -210,7 +235,7 @@ def test_usernames_are_compared_with_compare_digest_on_utf8_bytes(settings, monk
 
 def test_wrong_username_still_costs_one_argon2_verification(settings, verify_calls):
     stored_hash = settings.operator_password_hash.get_secret_value()
-    dummy_hash = auth._dummy_hash()
+    dummy_hash = auth._dummy_hash(stored_hash)
 
     # Wrong username with the right password: argon2 runs once, against the
     # dummy hash. The operator's hash is not touched.
@@ -241,12 +266,47 @@ def test_first_check_makes_the_dummy_hash_even_when_the_username_is_right(
     assert len(dummy_hashes_made) == 1
 
 
-def test_dummy_hash_costs_as_much_as_a_real_operator_hash():
-    auth._dummy_hash.cache_clear()
-    dummy = auth._dummy_hash()
-    assert dummy.startswith("$argon2id$")
-    assert not argon2.PasswordHasher().check_needs_rehash(dummy)  # the library's default cost
-    assert auth._dummy_hash() is dummy  # made once, then reused
+def test_wrong_username_is_checked_against_a_hash_that_costs_as_much_as_the_stored_one(
+    verify_calls,
+):
+    # Checking a cheap hash is quick and checking a costly one is slow. If the
+    # dummy hash always had the default cost, the response time would show
+    # whether the username was right.
+    stored_hash = UNUSUAL_HASHER.hash(PASSWORD)
+    settings = Settings(operator_username=USERNAME, operator_password_hash=SecretStr(stored_hash))
+    assert not verify_operator_credentials("someone-else", PASSWORD, settings)
+    assert verify_operator_credentials(USERNAME, PASSWORD, settings)
+    hash_for_wrong_username, hash_for_right_username = verify_calls
+    assert hash_for_right_username == stored_hash
+    assert hash_for_wrong_username != stored_hash
+    # The same passes, memory, threads, hash length and salt length ...
+    wrong_username_cost = argon2.extract_parameters(hash_for_wrong_username)
+    assert wrong_username_cost == argon2.extract_parameters(stored_hash)
+    # ... which are not the library's defaults.
+    assert argon2.PasswordHasher().check_needs_rehash(hash_for_wrong_username)
+
+
+def test_dummy_hash_is_made_once_for_each_set_of_argon2_settings():
+    stored_hash = UNUSUAL_HASHER.hash(PASSWORD)
+    other_hash_with_the_same_settings = UNUSUAL_HASHER.hash(WRONG_PASSWORD)
+    dummy = auth._dummy_hash(stored_hash)
+    assert auth._dummy_hash(stored_hash) is dummy  # made once, then reused
+    assert auth._dummy_hash(other_hash_with_the_same_settings) is dummy
+    assert auth._dummy_hash(None) is not dummy  # other settings, another dummy hash
+
+
+def test_dummy_hash_has_the_default_cost_when_no_stored_hash_can_be_used():
+    stored_hash = UNUSUAL_HASHER.hash(PASSWORD)
+    unusable_hashes = [
+        None,  # no hash in the settings
+        PASSWORD,  # plain text instead of a hash
+        stored_hash.replace(",t=4,", ",t=0,"),  # zero passes, which argon2 refuses
+        stored_hash.replace("$m=", "$m=99999999"),  # more memory than argon2 can count
+    ]
+    for unusable in unusable_hashes:
+        dummy = auth._dummy_hash(unusable)
+        assert dummy.startswith("$argon2id$")
+        assert not argon2.PasswordHasher().check_needs_rehash(dummy)  # the library's default cost
 
 
 def test_damaged_stored_hash_counts_as_wrong_password(settings, logged):
@@ -255,6 +315,8 @@ def test_damaged_stored_hash_counts_as_wrong_password(settings, logged):
         "$argon2id$not-a-real-hash",
         good_hash[:-10],  # cut off
         good_hash.replace("$m=", "$m=x"),  # nonsense cost
+        good_hash.replace("$m=", "$m=99999999"),  # more memory than argon2 can count
+        re.sub(r"t=\d+", "t=0", good_hash),  # zero passes, which argon2 refuses
         good_hash + "é",  # not ASCII
     ]
     for damaged in damaged_hashes:
@@ -285,7 +347,7 @@ def test_over_long_input_is_rejected_without_hashing(settings, verify_calls, dum
 
 def test_longest_allowed_password_is_still_checked(verify_calls):
     longest = "x" * MAX_CREDENTIAL_LENGTH
-    settings = make_settings(OPERATOR_PASSWORD_HASH=CHEAP_HASHER.hash(longest))
+    settings = make_settings(OPERATOR_PASSWORD_HASH=make_password_hash(longest))
     assert verify_operator_credentials(USERNAME, longest, settings)
     assert len(verify_calls) == 1
 
@@ -298,6 +360,61 @@ def test_longest_allowed_password_is_still_checked(verify_calls):
 def test_odd_characters_cannot_crash_the_check(settings, odd):
     assert verify_operator_credentials(odd, odd, settings) is False
     assert verify_operator_credentials(USERNAME, odd, settings) is False
+
+
+# --------------------------------------------------------------------------
+# The limit on password checks that run at the same time
+# --------------------------------------------------------------------------
+
+
+def test_at_most_two_password_checks_run_at_the_same_time(settings, monkeypatch):
+    counter_lock = threading.Lock()
+    running = 0  # verifications that are inside argon2 right now
+    most_running = 0  # the highest value that "running" ever had
+    # A meeting point: a thread that gets here waits until a second one arrives.
+    two_are_running = threading.Barrier(MAX_CONCURRENT_PASSWORD_CHECKS)
+
+    def recording_verify(hasher, password_hash, password):
+        nonlocal running, most_running
+        with counter_lock:
+            running += 1
+            most_running = max(most_running, running)
+        two_are_running.wait(timeout=10)  # two checks really do run side by side
+        time.sleep(0.02)  # time for a third check to get in, if the limit did not hold
+        with counter_lock:
+            running -= 1
+        return True
+
+    monkeypatch.setattr(argon2.PasswordHasher, "verify", recording_verify)
+    # Twice as many sign-in attempts as there are slots, all at the same moment.
+    # Half of them have a wrong username, so checks against the operator's hash
+    # and against the dummy hash are mixed: one limit holds for both.
+    usernames = [USERNAME, "someone-else"] * MAX_CONCURRENT_PASSWORD_CHECKS
+    with ThreadPoolExecutor(max_workers=len(usernames)) as pool:
+        results = list(
+            pool.map(lambda name: verify_operator_credentials(name, PASSWORD, settings), usernames)
+        )
+
+    assert most_running == MAX_CONCURRENT_PASSWORD_CHECKS  # two at once, never a third
+    # Nobody was turned away: the attempts that had to wait were checked as well.
+    assert results == [True, False] * MAX_CONCURRENT_PASSWORD_CHECKS
+
+
+def test_every_password_check_gives_its_slot_back(settings, monkeypatch):
+    assert verify_operator_credentials(USERNAME, PASSWORD, settings)
+    assert not verify_operator_credentials(USERNAME, WRONG_PASSWORD, settings)
+    assert not verify_operator_credentials("someone-else", PASSWORD, settings)
+
+    def crashing_verify(hasher, password_hash, password):
+        raise RuntimeError("argon2 crashed")
+
+    # Even a check that ends with an unexpected error must not keep its slot:
+    # two lost slots would lock everybody out until the next restart.
+    monkeypatch.setattr(argon2.PasswordHasher, "verify", crashing_verify)
+    with pytest.raises(RuntimeError):
+        verify_operator_credentials(USERNAME, PASSWORD, settings)
+
+    assert free_password_check_slots() == MAX_CONCURRENT_PASSWORD_CHECKS
 
 
 # --------------------------------------------------------------------------
@@ -418,7 +535,7 @@ def test_audit_entries_are_exact_and_never_contain_what_was_typed():
     # The operator's username is not the word "operator" here. That shows the
     # audit target is a fixed word: not even the right username is recorded.
     settings = make_settings(
-        OPERATOR_USERNAME="site-admin", OPERATOR_PASSWORD_HASH=CHEAP_HASHER.hash(PASSWORD)
+        OPERATOR_USERNAME="site-admin", OPERATOR_PASSWORD_HASH=make_password_hash(PASSWORD)
     )
     session = AuthSession()
     audit = AuditRecorder()
@@ -575,6 +692,32 @@ def test_nobody_signed_in_cannot_start_a_live_run():
     session = AuthSession()
     assert live_runs_left(session) == 0
     assert not can_start_live_run(session)
+
+
+def test_refund_gives_a_guest_one_run_back():
+    session = AuthSession()
+    continue_as_guest(session, now=START)
+    for _ in range(GUEST_MAX_LIVE_RUNS):
+        record_live_run(session)
+    assert not can_start_live_run(session)
+
+    refund_live_run(session)  # the last run failed before the AI produced anything
+    assert session.live_runs_used == GUEST_MAX_LIVE_RUNS - 1
+    assert live_runs_left(session) == 1
+    assert can_start_live_run(session)
+
+
+def test_refund_never_takes_the_run_counter_below_zero():
+    session = AuthSession()
+    continue_as_guest(session, now=START)
+    refund_live_run(session)  # nothing was counted yet
+    assert session.live_runs_used == 0
+    assert live_runs_left(session) == GUEST_MAX_LIVE_RUNS  # no extra run was handed out
+
+    record_live_run(session)
+    refund_live_run(session)
+    refund_live_run(session)  # one refund too many
+    assert session.live_runs_used == 0
 
 
 # --------------------------------------------------------------------------

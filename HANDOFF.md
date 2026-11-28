@@ -70,12 +70,30 @@ Good to know:
 - Streamlit UI: landing screen with guest and operator sign-in, live agent trace, top metrics,
   tabs (Issues, Remediation, Runbook, Integrations), approval panel, Past incidents page, dark
   theme, works on phone widths, "Try it in 30 seconds" guide, "Replay saved run" for each sample.
-- Roles enforced in code: guests get 3 live runs per session, 1 MB uploads and dry-run only;
-  operators get real Slack posts, real JIRA tickets and approval.
+- Roles enforced in code: guests get 3 live runs per session (and all guests together 40 per
+  hour), 1 MB uploads and dry-run only; operators get real Slack posts, real JIRA tickets and
+  approval.
 - Storage on Neon Postgres (incidents, issues, audit log) that is optional at runtime.
 - Three synthetic sample logs with saved runs, a command line runner, `check_setup.py`,
   `make_password_hash.py`, a secret scanner, CI workflow, Dockerfile and the documentation.
 - The reasons behind the choices are in `DECISIONS.md`.
+
+### Phase 5: the independent review and what was fixed
+
+A second AI agent that had not seen the build reviewed the finished code for security and
+quality. It reported 2 high, 5 medium and a number of low findings. All of them were fixed, and
+each fix has tests. The decisions are recorded in `DECISIONS.md`, rows 35 and up.
+
+| Finding | Fix |
+|---------|-----|
+| High: an AI answer that did not fit the required shape was treated like an outage of the AI service | It now counts as an invalid answer: the same model is asked once more and is told which rule was broken (`opspilot/llm.py`). |
+| High: a log in an unfamiliar format (indented lines, JSON lines, syslog) could be reported as "No issues" | Lines in unknown formats are now searched for a level field and for error words. If most of a file is not understood, the results carry a warning. If nothing at all is found in such a file, the run stops with an explanation and no "all clear" is prepared for Slack (`opspilot/preprocessor.py`, `opspilot/graph.py`). |
+| Medium: a click while JIRA tickets or the Slack message were being sent could make that step run twice | The page is not redrawn during those steps, so they cannot be stopped half-way (`opspilot/ui/analysis.py`). |
+| Medium: a specially crafted log line could make the pre-processor slow | The pattern was rewritten and a speed test was added. |
+| Medium: an encoded web address (`http&#58;//...`) could turn into a link in the runbook | Such codes are now shown as typed (`opspilot/safety.py`). |
+| Medium: service names and timestamps copied from a log line had no length limit | They are cut to 80 and 40 characters, cleaned and counted in the size budget. |
+| Medium: the sign-in and cost limits were too easy to get around | A hash that is too weak is refused, only 2 password checks run at the same time, and all guests together get 40 live runs per hour (`opspilot/config.py`, `opspilot/auth.py`, `opspilot/quota.py`). |
+| Low (several) | Invisible characters are removed from all log and AI text. Errors are logged with their type and code location, never with their message. A failed run no longer says "no issues found". A run that fails before the AI answered does not cost a guest one of their 3 runs. A JIRA ticket that was created without a usable key is shown and audited as created. Audit entries are retried once. The history page asks the database less often. Errors that the classifier left out are listed on the Issues tab. The secret scan also reads commit messages. Duplicated helper code was merged, and the command line and `check_setup.py` got tests. |
 
 ## 4. Verification results
 
@@ -85,7 +103,7 @@ All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.1
 |-------|---------|--------|
 | Lint | `ruff check .` | All checks passed |
 | Format | `ruff format --check .` | All files already formatted |
-| Tests | `pytest` | TESTS_PLACEHOLDER passed, fully offline (tests cannot open a network connection or read real credentials) |
+| Tests | `pytest` | 1,020 passed, fully offline (tests cannot open a network connection or read real credentials) |
 | Dependency scan | `pip-audit -r requirements.txt --no-deps` | No known vulnerabilities found |
 | Secret scan | `python scripts/secret_scan.py` | Passed for the working tree and the whole git history |
 | Clean clone | fresh `git clone`, new environment, the five CI steps | All pass (this is what GitHub Actions will run) |
@@ -95,7 +113,7 @@ All commands were run on 2026-11-28 from this folder with `.venv` (Python 3.12.1
 
 ```text
 [PASS] Configuration      all values that are set have a valid format
-[PASS] OpenRouter         primary anthropic/claude-haiku-5.5 answered in 1.6s; fallback openai/gpt-6-luna answered in 0.9s
+[PASS] OpenRouter         primary anthropic/claude-haiku-5.5 answered in 1.8s; fallback openai/gpt-6-luna answered in 1.0s
 [PASS] Slack              webhook is live (nothing was posted)
 [PASS] JIRA               project OPS reachable, issue type: Task
 [PASS] Database           connected, tables are present
@@ -143,9 +161,16 @@ test. A full analysis of a sample takes 15 to 25 seconds and costs about half a 
    high in the next. The saved runs (replay) always show the same result.
 7. **First database request after a pause is slow** (about 5 seconds on the free Neon tier).
    The app waits; nothing breaks.
-8. **No limit across sessions.** A visitor gets 3 live runs per session, and a new browser
-   session starts a new count. Recommended: set a monthly spending limit on the OpenRouter key
-   (OpenRouter -> Keys -> edit the key -> credit limit). See `SECURITY.md`, known limits.
+8. **Guest limits are simple.** A visitor gets 3 live runs per session, and a new browser
+   session starts a new count. All guests together get 40 live runs per hour, which keeps the AI
+   cost of guests below about 20 US cents per hour. One visitor with many sessions can use that
+   up for everybody for an hour (replay and operator runs still work), and a restart of the app
+   resets the count. Recommended as a second safety net: set a monthly spending limit on the
+   OpenRouter key (OpenRouter -> Keys -> edit the key -> credit limit). See `SECURITY.md`.
+9. **The phase 5 fixes were checked with the automated tests, with real AI calls from the
+   command line and in a local browser as a guest.** They were not run again as an operator
+   against the real Slack and JIRA, because the allowed budget of real posts was already used.
+   The operator path is covered by tests with stand-ins for Slack and JIRA.
 
 ## 7. What was changed on your machine and in your accounts
 
@@ -169,7 +194,7 @@ In your accounts:
 - **Neon:** tables `incidents`, `issues`, `audit_log` were created. They hold 3 incidents (one
   operator run per sample) and a few audit rows from testing. The audit rows from testing show
   the actor `operator`.
-- **OpenRouter:** about 25 analyses and some small test calls, well under 1 US dollar in total.
+- **OpenRouter:** about 30 analyses and some small test calls, well under 1 US dollar in total.
 
 To run the app locally:
 

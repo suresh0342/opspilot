@@ -383,7 +383,7 @@
       "agent": "preprocessor",
       "status": "done",
       "input_summary": "healthy_with_warnings.log (25,262 characters)",
-      "output_summary": "250 lines read, 7 groups of repeated errors and warnings found",
+      "output_summary": "250 lines read, 20 errors and warnings in 7 groups",
       "duration_ms": 0
     },
     {

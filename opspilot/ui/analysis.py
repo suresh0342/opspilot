@@ -11,25 +11,29 @@ for approval (only when critical issues were found) and finished.
 """
 
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from opspilot import auth
+from opspilot.llm import LLM_NOT_CONFIGURED
 from opspilot.logging_setup import get_logger, log_event
-from opspilot.models import AgentStatus, Role, RunResult
+from opspilot.models import AgentStatus, AgentTrace, Role, RunResult
 from opspilot.pipeline import RunStatus, new_run_id
 from opspilot.replay import load_saved_run
 from opspilot.safety import escape_html
 from opspilot.samples import SAMPLES, Sample, load_sample_text
 from opspilot.ui.approval import render_approval_panel
+from opspilot.ui.history import forget_cached_history
 from opspilot.ui.landing import render_try_it_panel
 from opspilot.ui.results import metrics_html, render_result_tabs
 from opspilot.ui.session import (
     CurrentRun,
     auth_session,
     current_run,
+    get_guest_run_budget,
     get_runner,
     get_settings,
     get_storage,
@@ -41,8 +45,12 @@ from opspilot.ui.trace import trace_html
 
 logger = get_logger(__name__)
 
-LLM_NOT_CONFIGURED = "Live analysis is not configured on this server."
 RUN_IN_PROGRESS = "An analysis is already running. Please wait for it to finish."
+GUEST_BUDGET_USED = (
+    "The shared limit for live guest analyses is used up for the moment. "
+    "Use 'Replay saved run' to see a full example, or try again later."
+)
+FINISHING = "Finishing the run ..."
 NO_SAVED_RUN = "No saved run is available for this sample."
 REPLAY_NOTE = "Replay of a saved run: no AI call was made and nothing was sent or stored."
 # How long each step is shown as "running" during a replay.
@@ -82,6 +90,8 @@ def live_run_block_reason() -> str | None:
             f"You have used all {auth.GUEST_MAX_LIVE_RUNS} live analyses of this guest session. "
             "Sign in as operator for unlimited runs."
         )
+    if session.role is not Role.OPERATOR and not get_guest_run_budget().has_room():
+        return GUEST_BUDGET_USED
     return None
 
 
@@ -95,6 +105,10 @@ def start_live_run(source: LogSource) -> str | None:
     if reason is not None:
         return reason
     session = auth_session()
+    # The shared guest budget is checked and counted in one step, so that two
+    # guests who click at the same moment cannot both take the last run.
+    if session.role is not Role.OPERATOR and not get_guest_run_budget().try_start():
+        return GUEST_BUDGET_USED
     runner = get_runner()
     run_id = new_run_id()
     runner.begin(
@@ -172,37 +186,83 @@ def save_to_history(result: RunResult) -> str:
     if not storage.available:
         return "No database is connected, so this run was not saved to Past incidents."
     if storage.save_incident(result):
+        forget_cached_history()  # the Past incidents page must show the new run at once
         return "Saved to Past incidents."
     return "The database could not be reached, so this run was not saved to Past incidents."
 
 
-def _drive_run(run: CurrentRun, metrics_slot: DeltaGenerator, trace_slot: DeltaGenerator) -> None:
+def _side_effects_may_follow(run: CurrentRun) -> bool:
+    """Return True once the runbook is written.
+
+    The steps after it write audit entries, create JIRA tickets and post to Slack.
+    """
+    cookbook = run.rows.get("cookbook")
+    return cookbook is not None and cookbook.status is AgentStatus.DONE
+
+
+def _drive_run(
+    run: CurrentRun,
+    metrics_slot: DeltaGenerator,
+    trace_slot: DeltaGenerator,
+    below_slot: DeltaGenerator,
+) -> None:
     """Advance the run and redraw the trace after every progress event.
 
-    If the visitor clicks something while this loop is running, Streamlit stops
-    the script. That is fine: the next script run calls this function again and
-    the runner continues from the last finished step.
+    Streamlit can stop this script at any ``st.`` call, for example when the
+    visitor clicks something. During the analysis steps that is fine: the next
+    script run calls this function again and the runner continues from the
+    last finished step.
+
+    The steps after the runbook are different, because they send things. A
+    step that is stopped half-way would run again and create its JIRA tickets
+    or its Slack message a second time. From there on nothing is drawn until
+    the run has paused or finished and its outcome is stored.
     """
     runner = get_runner()
-    for row in runner.advance(run.run_id):
-        run.rows[row.agent] = row
-        trace_slot.html(trace_html(run.rows))
-        if row.status is AgentStatus.DONE:
-            # Fill in the top metrics as soon as the numbers exist.
-            metrics_slot.html(metrics_html(runner.result(run.run_id)))
+    progress = runner.advance(run.run_id)
+    if not _side_effects_may_follow(run):
+        for row in progress:
+            run.rows[row.agent] = row
+            trace_slot.html(trace_html(run.rows))
+            if row.status is AgentStatus.DONE:
+                # Fill in the top metrics as soon as the numbers exist.
+                metrics_slot.html(metrics_html(runner.result(run.run_id)))
+            if _side_effects_may_follow(run):
+                break  # the same stream of progress events is continued below
+    with below_slot, st.spinner(FINISHING):
+        _finish_quietly(run, progress)
+    st.rerun()
 
+
+def _finish_quietly(run: CurrentRun, progress: Iterator[AgentTrace]) -> None:
+    """Run the remaining steps and store the outcome without a single ``st.`` call."""
+    runner = get_runner()
+    for row in progress:
+        run.rows[row.agent] = row
     if runner.status(run.run_id) is RunStatus.AWAITING_APPROVAL:
-        # The graph is paused at the approval gate: show the form on the next script run.
+        # The graph is paused at the approval gate: the next script run shows the form.
         run.pending_issue_ids = runner.pending_approval(run.run_id)
         run.preview = runner.result(run.run_id)
-        st.rerun()
-
+        return
     result = runner.result(run.run_id)
     run.rows = {row.agent: row for row in result.trace}
-    run.result = result
     run.history_note = save_to_history(result)
     runner.forget(run.run_id)
-    st.rerun()
+    _give_back_unused_quota(result)
+    run.result = result
+
+
+def _give_back_unused_quota(result: RunResult) -> None:
+    """Do not charge a visitor for a run that failed before the AI produced anything."""
+    statuses = {row.agent: row.status for row in result.trace}
+    if result.error is None or statuses.get("classifier") is AgentStatus.DONE:
+        return
+    session = auth_session()
+    auth.refund_live_run(session)
+    if session.role is not Role.OPERATOR and statuses.get("classifier") is AgentStatus.SKIPPED:
+        # The pre-processor rejected the file, so no AI call was made at all.
+        get_guest_run_budget().give_back()
+    log_event(logger, "live_run_refunded", run_id=result.run_id)
 
 
 def _render_welcome(intro_slot: DeltaGenerator) -> None:
@@ -237,9 +297,19 @@ def _render_welcome(intro_slot: DeltaGenerator) -> None:
 
 
 def _render_input_notes(result: RunResult) -> None:
-    """Tell the user when a large file was only partly analysed."""
+    """Tell the user when a file was only partly analysed or only partly understood."""
     if result.preprocess is not None and result.preprocess.notes:
         st.warning(" ".join(result.preprocess.notes))
+
+
+def _result_so_far(run: CurrentRun | None) -> RunResult | None:
+    """Return what the current run has produced up to now, for the numbers at the top."""
+    if run is None:
+        return None
+    if run.result is not None or run.preview is not None or run.is_replay:
+        return run.result or run.preview
+    # A live run that is still going (also between the approval and the last steps).
+    return get_runner().result(run.run_id)
 
 
 def _header_html(run: CurrentRun | None) -> str:
@@ -270,8 +340,7 @@ def render_analysis_page() -> None:
     notice = pop_notice()
     if notice:
         notice_slot.info(notice)
-    shown = None if run is None else (run.result or run.preview)
-    metrics_slot.html(metrics_html(shown))
+    metrics_slot.html(metrics_html(_result_so_far(run)))
     trace_slot.html(trace_html(run.rows if run else {}))
 
     if run is None:
@@ -298,4 +367,4 @@ def render_analysis_page() -> None:
     if run.is_replay:
         _play_replay(run, trace_slot)  # ends by re-running the script
     else:
-        _drive_run(run, metrics_slot, trace_slot)  # ends by re-running the script
+        _drive_run(run, metrics_slot, trace_slot, below_slot)  # ends by re-running the script

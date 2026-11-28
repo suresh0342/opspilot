@@ -28,7 +28,14 @@ from sqlalchemy.orm import Session
 
 from opspilot.audit import AUDIT_ACTORS, AuditAction
 from opspilot.logging_setup import get_logger, log_event
-from opspilot.models import SEVERITY_ORDER, Category, Role, RunResult, Severity
+from opspilot.models import (
+    SEVERITY_ORDER,
+    Category,
+    Role,
+    RunResult,
+    Severity,
+    describe_severity_counts,
+)
 from opspilot.storage.schema import (
     AUDIT_ACTIONS,
     ISSUE_KEY_LENGTH,
@@ -42,10 +49,11 @@ from opspilot.storage.schema import (
     IncidentRow,
     IssueRow,
 )
+from opspilot.wording import plural
 
 DEFAULT_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 50
-# How long ``save_incident`` waits before its single retry.
+# How long a write waits before its single retry.
 RETRY_PAUSE_SECONDS = 1.0
 
 logger = get_logger(__name__)
@@ -136,22 +144,15 @@ def summarise_run(result: RunResult) -> str:
     "No issues found in 120 log lines". A run that stopped with an error gets
     " (run did not finish)" added, so it cannot be mistaken for a clean log.
     """
-    lines = _count_of(_lines_analysed(result), "log line")
-    counts = result.severity_counts()
-    # Only the severities that occur, most serious first: "2 critical, 1 high".
-    found = [f"{counts[level]} {level.value}" for level in SEVERITY_ORDER if counts[level]]
-    if found:
-        summary = f"{_count_of(len(result.issues), 'issue')} ({', '.join(found)}) from {lines}"
+    lines = plural(_lines_analysed(result), "log line")
+    if result.issues:
+        by_severity = describe_severity_counts(result.issues)  # "2 critical, 1 high"
+        summary = f"{plural(len(result.issues), 'issue')} ({by_severity}) from {lines}"
     else:
         summary = f"No issues found in {lines}"
     if result.error is not None:
         summary += " (run did not finish)"
     return summary
-
-
-def _count_of(count: int, noun: str) -> str:
-    """Return a count with its noun: "1 issue", "3 issues"."""
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
 def _lines_analysed(result: RunResult) -> int:
@@ -267,7 +268,7 @@ class Storage:
 
         Args:
             engine: the database engine, or ``None`` when there is no database.
-            sleep: the function that waits before ``save_incident`` retries.
+            sleep: the function that waits before a write is tried again.
                 Tests pass a fake so that they do not really wait.
         """
         self._engine = engine
@@ -294,13 +295,9 @@ class Storage:
         """Store a run and its issues, all or nothing.
 
         Saving a run that is already stored (same ``run_id``) changes nothing
-        and counts as success, so calling this twice is harmless.
-
-        A serverless database can be asleep when the first statement arrives.
-        That shows up as an ``OperationalError`` (a connection problem, not a
-        data problem), so after one of those the save is tried once more after
-        a short pause. The second try cannot store the run twice, because it
-        also checks first whether the run is already there.
+        and counts as success, so calling this twice is harmless. For the
+        same reason the retry after a connection problem cannot store the run
+        twice.
 
         Args:
             result: the finished run.
@@ -309,21 +306,10 @@ class Storage:
             True when the run is stored. False when storage is switched off or
             the database failed.
         """
-        if self._engine is None:
+        engine = self._engine
+        if engine is None:
             return False
-        try:
-            try:
-                _write_incident(self._engine, result)
-            except OperationalError as error:
-                # Wait and try once more. If the second try fails as well, the
-                # outer "except" below reports it.
-                _log_storage_error("save_incident", error, event="storage_retry")
-                self._sleep(RETRY_PAUSE_SECONDS)
-                _write_incident(self._engine, result)
-        except SQLAlchemyError as error:
-            _log_storage_error("save_incident", error)
-            return False
-        return True
+        return self._write_with_retry("save_incident", lambda: _write_incident(engine, result))
 
     def list_incidents(
         self,
@@ -437,16 +423,39 @@ class Storage:
                 reason="unknown actor or action",
             )
             return False
-        entry = AuditLogRow(
-            actor_role=actor_role,
-            # ``AuditAction(...)`` also accepts the plain text of an action.
-            action=AuditAction(action).value,
-            target=_fit(target, TARGET_LENGTH),
-        )
-        try:
+
+        def write() -> None:
+            entry = AuditLogRow(
+                actor_role=actor_role,
+                # ``AuditAction(...)`` also accepts the plain text of an action.
+                action=AuditAction(action).value,
+                target=_fit(target, TARGET_LENGTH),
+            )
             with Session(self._engine) as session, session.begin():
                 session.add(entry)
+
+        # In the rare case that the first try reached the database after all,
+        # the retry stores the entry twice. For an audit log a double entry is
+        # better than a missing one.
+        return self._write_with_retry("record_audit", write)
+
+    def _write_with_retry(self, operation: str, write: Callable[[], None]) -> bool:
+        """Run one database write and report whether it worked. Never raises.
+
+        A serverless database can be asleep when the first statement arrives.
+        That shows up as an ``OperationalError`` (a connection problem, not a
+        data problem), so after one of those the write is tried once more
+        after a short pause.
+        """
+        try:
+            try:
+                write()
+            except OperationalError as error:
+                # If the second try fails as well, the outer "except" reports it.
+                _log_storage_error(operation, error, event="storage_retry")
+                self._sleep(RETRY_PAUSE_SECONDS)
+                write()
         except SQLAlchemyError as error:
-            _log_storage_error("record_audit", error)
+            _log_storage_error(operation, error)
             return False
         return True

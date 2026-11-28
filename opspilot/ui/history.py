@@ -1,4 +1,10 @@
-"""The "Past incidents" page: stored runs with pagination, a severity filter and sorting."""
+"""The "Past incidents" page: stored runs with pagination, a severity filter and sorting.
+
+Streamlit runs the page again on every click. To avoid asking the database the
+same question each time, the answers are remembered for a short while
+(``st.cache_data``). The memory is shared by all visitors, which is fine: the
+history is the same for everyone.
+"""
 
 from datetime import datetime
 
@@ -6,7 +12,7 @@ import streamlit as st
 
 from opspilot.models import SEVERITY_ORDER, Severity
 from opspilot.safety import escape_html
-from opspilot.storage.repository import IncidentSummary, IssueRecord
+from opspilot.storage.repository import IncidentPage, IncidentSummary, IssueRecord
 from opspilot.ui.session import get_storage
 from opspilot.ui.theme import badge, severity_badge
 from opspilot.ui.trace import format_duration
@@ -19,6 +25,36 @@ UNAVAILABLE = (
     "The incident history is not available right now. Analysis still works fully; "
     "results are just not stored."
 )
+# How long an answer of the database is reused before it is asked again.
+CACHE_SECONDS = 30
+
+
+class _HistoryUnavailableError(Exception):
+    """The database did not answer. Raised (not returned) so that the failure is not cached."""
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _load_page(page: int, severity: Severity | None, newest_first: bool) -> IncidentPage:
+    """Read one page of incidents from the database."""
+    found = get_storage().list_incidents(page=page, severity=severity, newest_first=newest_first)
+    if found is None:
+        raise _HistoryUnavailableError
+    return found
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _load_issues(incident_id: int) -> list[IssueRecord]:
+    """Read the issues of one incident from the database."""
+    issues = get_storage().get_issues(incident_id)
+    if issues is None:
+        raise _HistoryUnavailableError
+    return issues
+
+
+def forget_cached_history() -> None:
+    """Forget the remembered answers. Called after a run was saved, so that it shows up at once."""
+    _load_page.clear()
+    _load_issues.clear()
 
 
 def _go_to_first_page() -> None:
@@ -73,11 +109,10 @@ def _render_incident(incident: IncidentSummary) -> None:
         )
         # The issues are only loaded when the visitor asks for them.
         if incident.total_issues and st.toggle("Show issues", key=f"show_issues_{incident.id}"):
-            issues = get_storage().get_issues(incident.id)
-            if issues is None:
+            try:
+                st.html(_issues_html(_load_issues(incident.id)))
+            except _HistoryUnavailableError:
                 st.caption(UNAVAILABLE)
-            else:
-                st.html(_issues_html(issues))
 
 
 def render_history_page() -> None:
@@ -104,13 +139,10 @@ def render_history_page() -> None:
     )
     severity = None if severity_choice == ALL_SEVERITIES else Severity(severity_choice)
 
-    with st.spinner("Loading incidents..."):
-        page = storage.list_incidents(
-            page=st.session_state.get(PAGE_KEY, 1),
-            severity=severity,
-            newest_first=order == NEWEST_FIRST,
-        )
-    if page is None:
+    try:
+        with st.spinner("Loading incidents..."):
+            page = _load_page(st.session_state.get(PAGE_KEY, 1), severity, order == NEWEST_FIRST)
+    except _HistoryUnavailableError:
         st.info(UNAVAILABLE)
         return
     if page.total == 0:

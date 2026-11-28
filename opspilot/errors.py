@@ -31,7 +31,7 @@ class AgentError(OpsPilotError):
 
 
 class UploadError(OpsPilotError):
-    """An uploaded file was rejected (size, extension or encoding)."""
+    """A log file was rejected (size, extension, encoding or an unknown format)."""
 
 
 class ExternalCallError(OpsPilotError):

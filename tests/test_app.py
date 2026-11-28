@@ -5,7 +5,6 @@ the LLM are replaced by fakes and the database is a temporary SQLite file, so
 nothing here needs credentials or a network.
 """
 
-import argon2
 import httpx
 import pytest
 import respx
@@ -15,24 +14,26 @@ from streamlit.testing.v1 import AppTest
 
 from opspilot import auth
 from opspilot.config import PROJECT_ROOT
+from opspilot.errors import LLMUnavailableError
+from opspilot.graph import UNRECOGNISED_LOG
 from opspilot.models import Role
+from opspilot.pipeline import PipelineRunner
+from opspilot.quota import GUEST_RUNS_PER_HOUR
 from opspilot.samples import SAMPLES
 from opspilot.storage.db import get_engine
 from opspilot.storage.migrate import run_migrations
 from opspilot.storage.schema import AuditLogRow, IncidentRow
 from opspilot.ui import analysis as analysis_module
+from opspilot.ui import history as history_module
 from opspilot.ui import session as session_module
-from opspilot.ui.session import PAGE_HISTORY
-from tests.factories import FAKE_ENV, make_settings
+from opspilot.ui.session import PAGE_ANALYSE, PAGE_HISTORY
+from tests.factories import FAKE_ENV, make_password_hash, make_settings
 from tests.fakes import FakeLLM
 from tests.test_pipeline import scripted_llm
 
 APP_FILE = str(PROJECT_ROOT / "app.py")
 OPERATOR_PASSWORD = "correct horse battery staple"
-# A cheap hash keeps the tests fast; verification works with any cost setting.
-OPERATOR_HASH = argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash(
-    OPERATOR_PASSWORD
-)
+OPERATOR_HASH = make_password_hash(OPERATOR_PASSWORD)
 JIRA_BASE = FAKE_ENV["JIRA_BASE_URL"]
 
 
@@ -41,6 +42,8 @@ def clear_caches() -> None:
     session_module.get_settings.clear()
     session_module.get_llm.clear()
     session_module.get_storage.clear()
+    session_module.get_guest_run_budget.clear()
+    history_module.forget_cached_history()
 
 
 def start_app(monkeypatch, settings, first_severity: str = "critical") -> AppTest:
@@ -156,9 +159,11 @@ def test_five_failures_lock_the_sign_in_form(app):
     for _ in range(auth.MAX_FAILED_ATTEMPTS):
         sign_in(app, "operator", "wrong password")
     assert auth.seconds_until_unlock(app.session_state["auth"]) > 0
-    assert button(app, "Sign in").disabled  # the form is locked for a while
     assert any("Too many failed attempts" in warning.value for warning in app.warning)
+    # The button stays usable, but during the lockout even the right password is refused.
+    sign_in(app, "operator", OPERATOR_PASSWORD)
     assert app.session_state["auth"].role is None
+    assert any("Too many failed attempts" in warning.value for warning in app.warning)
 
 
 def test_idle_operator_session_expires(app):
@@ -194,11 +199,14 @@ def test_guest_run_stops_at_the_approval_gate(app):
 def test_guest_approval_finishes_the_run_with_dry_run_ticket_and_message(app, settings):
     enter_as_guest(app)
     run_first_sample(app)
+    assert "need approval" in page_text(app)  # below the number of critical issues
     button(app, "Approve selected (dry run)").click().run()
     assert not app.exception
     result = app.session_state["current_run"].result
     assert result is not None
     assert result.error is None
+    assert "need approval" not in page_text(app)
+    assert "1 approved" in page_text(app)
     assert [ticket.dry_run for ticket in result.jira_tickets] == [True]
     assert result.slack.dry_run is True
     text = page_text(app)
@@ -272,6 +280,164 @@ def test_guest_limit_is_enforced_inside_the_start_function_itself(app):
     assert "used all 3 live analyses" in script_run.session_state["outcome"]
     assert "current_run" not in script_run.session_state
     assert script_run.session_state["auth"].live_runs_used == auth.GUEST_MAX_LIVE_RUNS
+
+
+def use_up_the_shared_guest_budget() -> None:
+    budget = session_module.get_guest_run_budget()
+    for _ in range(GUEST_RUNS_PER_HOUR):
+        assert budget.try_start()
+
+
+def test_shared_guest_budget_blocks_live_runs_for_guests_only(monkeypatch, app):
+    monkeypatch.setattr(analysis_module, "REPLAY_STEP_SECONDS", 0)
+    use_up_the_shared_guest_budget()
+    enter_as_guest(app)
+    assert app.button(key="quick_start_run").disabled
+    assert analysis_module.GUEST_BUDGET_USED in page_text(app)
+    # A replay needs no AI call, so it still works.
+    app.button(key="quick_start_replay").click().run()
+    assert app.session_state["current_run"].result is not None
+    # Operators are not affected by the guest budget.
+    button(app, "Sign out").click().run()
+    sign_in(app, "operator", OPERATOR_PASSWORD)
+    assert not app.button(key="quick_start_run").disabled
+
+
+def test_a_click_that_arrives_after_the_shared_budget_ran_out_starts_nothing(app):
+    enter_as_guest(app)
+    assert not app.button(key="quick_start_run").disabled
+    use_up_the_shared_guest_budget()  # other guests took the last runs in the meantime
+    run_first_sample(app)
+    assert not app.exception
+    assert "current_run" not in app.session_state
+    assert app.session_state["auth"].live_runs_used == 0
+    assert analysis_module.GUEST_BUDGET_USED in page_text(app)
+
+
+def upload_and_run(app: AppTest, name: str, content: bytes) -> AppTest:
+    """Upload a file in the side panel and press Run."""
+    app.radio[0].set_value("Upload a log").run()
+    app.file_uploader[0].set_value((name, content, "text/plain")).run()
+    return button(app, "Run analysis").click().run()
+
+
+def test_an_unreadable_upload_is_explained_and_costs_the_guest_nothing(app):
+    enter_as_guest(app)
+    upload_and_run(app, "notes.txt", b"backup started\ncopying 12 files\nall done\n")
+
+    assert not app.exception
+    result = app.session_state["current_run"].result
+    assert result.error == UNRECOGNISED_LOG
+    assert [error.value for error in app.error] == [UNRECOGNISED_LOG]
+    assert result.slack is None  # no "all clear" message was prepared
+    text = page_text(app)
+    assert "No issues were found" not in text
+    assert "This run did not finish, so there are no issues to show." in text
+    assert "run did not finish" in text  # the hint below the empty top metrics
+    # The run is given back: to the guest and to the budget that all guests share.
+    assert app.session_state["auth"].live_runs_used == 0
+    assert "3 of 3 live analyses left" in text
+    budget = session_module.get_guest_run_budget()
+    assert sum(budget.try_start() for _ in range(GUEST_RUNS_PER_HOUR + 1)) == GUEST_RUNS_PER_HOUR
+
+
+def test_an_upload_in_an_unfamiliar_format_is_analysed_with_a_warning(monkeypatch, settings):
+    answers = scripted_llm(first_severity="high").answers
+    answers[0]["issues"] = answers[0]["issues"][:1]
+    answers[0]["issues"][0]["group_ids"] = ["G1"]
+    answers[1]["remediations"] = answers[1]["remediations"][:1]
+    app = start_app(monkeypatch, settings)
+    monkeypatch.setattr(session_module, "OpenRouterLLM", lambda settings: FakeLLM(*answers))
+    clear_caches()
+    app = AppTest.from_file(APP_FILE, default_timeout=30).run()
+    enter_as_guest(app)
+    log = (
+        "Nov 24 08:00:01 host-1 app[77]: connection to db failed\n"
+        "Nov 24 08:00:02 host-1 app[77]: disk error on /dev/sda\n"
+        + "Nov 24 08:00:03 host-1 app[77]: request served\n"
+        * 5
+    )
+    upload_and_run(app, "syslog.txt", log.encode())
+
+    assert not app.exception
+    result = app.session_state["current_run"].result
+    assert result.error is None
+    assert len(result.issues) == 1
+    assert app.session_state["auth"].live_runs_used == 1  # a finished run is counted
+    assert any("does not recognise the format of 5 of 7 lines" in w.value for w in app.warning)
+    # The error group that the classifier left out is still shown to the user.
+    assert "Errors that are not part of an issue (1 group)" in [e.label for e in app.expander]
+    clear_caches()
+
+
+def test_a_failed_ai_call_does_not_cost_the_guest_a_run(monkeypatch, settings):
+    app = start_app(monkeypatch, settings)
+    outage = LLMUnavailableError("The AI service did not respond. Please try again.")
+    monkeypatch.setattr(session_module, "OpenRouterLLM", lambda settings: FakeLLM(outage))
+    clear_caches()
+    app = AppTest.from_file(APP_FILE, default_timeout=30).run()
+    enter_as_guest(app)
+    run_first_sample(app)
+
+    assert not app.exception
+    assert app.session_state["current_run"].result.error == outage.user_message
+    assert app.session_state["auth"].live_runs_used == 0
+    # The shared budget keeps its count: an AI call was attempted.
+    budget = session_module.get_guest_run_budget()
+    started = sum(budget.try_start() for _ in range(GUEST_RUNS_PER_HOUR))
+    assert started == GUEST_RUNS_PER_HOUR - 1
+    clear_caches()
+
+
+def test_the_numbers_at_the_top_stay_filled_between_the_approval_and_the_last_steps(app):
+    enter_as_guest(app)
+    run_first_sample(app)
+    drawn = []
+    real_metrics_html = analysis_module.metrics_html
+
+    def recorded(result):
+        html = real_metrics_html(result)
+        drawn.append(html)
+        return html
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(analysis_module, "metrics_html", recorded)
+        button(app, "Approve selected (dry run)").click().run()
+
+    assert len(drawn) >= 2  # once while the last steps run, once with the final result
+    for html in drawn:
+        assert "359" in html  # the number of analysed lines is shown, not a dash
+        assert "waiting for a run" not in html
+
+
+def test_nothing_is_drawn_while_tickets_and_messages_are_being_sent(monkeypatch, app):
+    """Streamlit can stop the script at any redraw; a step stopped half-way would send twice."""
+    sending = {"now": False}
+    drawn_while_sending = []
+    real_advance = PipelineRunner.advance
+    real_trace_html = analysis_module.trace_html
+
+    def watched_advance(self, run_id):
+        for row in real_advance(self, run_id):
+            if row.agent in ("approval", "jira", "notifier"):
+                sending["now"] = True
+            yield row
+        sending["now"] = False
+
+    def watched_trace_html(rows):
+        if sending["now"]:
+            drawn_while_sending.append({key: row.status for key, row in rows.items()})
+        return real_trace_html(rows)
+
+    monkeypatch.setattr(PipelineRunner, "advance", watched_advance)
+    monkeypatch.setattr(analysis_module, "trace_html", watched_trace_html)
+    enter_as_guest(app)
+    run_first_sample(app)
+    button(app, "Approve selected (dry run)").click().run()
+
+    assert not app.exception
+    assert app.session_state["current_run"].result.slack is not None  # the run went to the end
+    assert drawn_while_sending == []
 
 
 def test_sign_out_returns_to_the_landing_screen_and_forgets_the_run(app):
@@ -353,6 +519,11 @@ def test_operator_run_creates_ticket_posts_to_slack_and_is_saved_to_history(app,
         return_value=httpx.Response(200, text="ok")
     )
     sign_in(app, "operator", OPERATOR_PASSWORD)
+    # Look at the (still empty) history first. The page remembers what it read for a
+    # short time; the run below must show up all the same.
+    open_history(app)
+    assert "No incidents match yet" in page_text(app)
+    app.segmented_control(key="page").set_value(PAGE_ANALYSE).run()
     run_first_sample(app)
     assert "becomes a real JIRA ticket in project OPS" in page_text(app)
     button(app, "Approve selected").click().run()
@@ -380,6 +551,25 @@ def test_operator_run_creates_ticket_posts_to_slack_and_is_saved_to_history(app,
     assert "Past incidents" in history
     assert "integration_platform.log" in history
     assert "1 incident(s)" in history
+
+
+def test_history_answers_are_reused_for_a_short_time_and_failures_are_not(app, monkeypatch):
+    reads = []
+    real_list = session_module.Storage.list_incidents
+
+    def counted_list(self, **options):
+        reads.append(options)
+        return real_list(self, **options) if len(reads) > 1 else None  # the first read fails
+
+    monkeypatch.setattr(session_module.Storage, "list_incidents", counted_list)
+    enter_as_guest(app)
+    open_history(app)
+    assert "not available right now" in page_text(app)
+    app.run()  # the failure was not remembered: the database is asked again
+    assert "No incidents match yet" in page_text(app)
+    app.run()
+    app.run()  # a good answer is reused
+    assert len(reads) == 2
 
 
 def test_guest_can_read_the_history_and_filter_it(app, settings):

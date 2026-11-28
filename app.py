@@ -11,7 +11,7 @@ only decides which screen to show. The screens live in ``opspilot/ui``.
 import streamlit as st
 
 from opspilot import auth
-from opspilot.logging_setup import get_logger, log_event
+from opspilot.logging_setup import get_logger, log_failure
 from opspilot.models import Role
 from opspilot.ui.analysis import render_analysis_page
 from opspilot.ui.history import render_history_page
@@ -30,7 +30,10 @@ from opspilot.ui.theme import inject_css
 
 logger = get_logger("opspilot.app")
 
-SESSION_EXPIRED = "Your operator session expired after 30 minutes without activity."
+SESSION_EXPIRED = (
+    f"Your operator session expired after {auth.SESSION_TIMEOUT_SECONDS // 60} minutes "
+    "without activity."
+)
 UNEXPECTED_ERROR = "Something went wrong on our side. Please reload the page and try again."
 
 
@@ -69,5 +72,5 @@ inject_css()
 try:
     main()
 except Exception as error:  # the visitor must never see a stack trace
-    log_event(logger, "page_crashed", error_type=type(error).__name__)
+    log_failure(logger, "page_crashed", error)
     st.error(UNEXPECTED_ERROR)
